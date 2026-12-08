@@ -1,0 +1,621 @@
+/**
+ * Copyright 2016 Google Inc. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Extend bootstrap panel to support tabs */
+.panel-group .panel-tabs .panel-heading {
+  border-bottom: 1px solid #ddd;
+}
+
+.panel.panel-tabs .panel-heading {
+  padding: 2px 2px 0px 2px;
+}
+
+.panel.panel-tabs .nav-tabs {
+  border-bottom: none;
+}
+
+/* Overwrite bootstrap settings to make the navbar more prominent */
+.navbar-brand {
+  color: #ccc !important;
+}
+
+.navbar-brand {
+  font-size: 2em;
+}
+
+.navbar-nav li a {
+  font-size: 1em;
+}
+
+.nav-tabs li a {
+  line-height: .2em;
+}
+
+.panel {
+  margin-bottom: 10px;
+}
+
+.panel-heading {
+  font-size: .9em;
+  padding: 2px 10px;
+}
+
+.panel-body {
+  height: calc(100% - 1.5em);
+}
+/************* End overwriting bootstrap settings *************/
+
+/* Overwrite select2 settings to be consistent with bootstrap style */
+.select2-choices {
+  background-color: white;
+  border-radius: 4px;
+  border: 1px solid #ccc !important;
+  line-height: 1em;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  font-size: .9em;
+}
+
+.select2-search-choice {
+  background: white !important;
+}
+
+.select2-disabled .select2-result-label {
+  color: #aaa;
+}
+/************* End overwriting library settings *************/
+
+table.dataTable td {
+  word-break: break-word;
+}
+table.dataTable tbody tr.row-clickable {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+table.dataTable tbody tr.label-top td,
+table.dataTable tbody td.label-top  {
+  background: #CC99FF;
+}
+
+table.dataTable tbody tr.label-high td,
+table.dataTable tbody td.label-high {
+  background: #FFBFBF;
+}
+
+table.dataTable tbody tr.label-medium td,
+table.dataTable tbody td.label-medium {
+  background: #FFFFCC;
+}
+
+table.dataTable tbody tr:hover td,
+table.dataTable tbody tr.label-top:hover td,
+table.dataTable tbody tr.label-high:hover td,
+table.dataTable tbody tr.label-medium:hover td {
+  background-color: grey;
+  color: #fff;
+}
+
+table.dataTable thead tr {
+  font-weight: bold;
+}
+
+table.dataTable thead th,
+table.dataTable thead td,
+table.dataTable tbody td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 10px;
+}
+
+.dataTables_filter input {
+  border-radius: 4px;
+  border: 1px solid #aaa;
+}
+
+.dataTables_filter input,
+.dataTables_filter label,
+.dataTables_length label,
+.dataTables_length select,
+.dataTables_info {
+  font-weight: normal;
+  font-size: .95em;
+}
+
+.dataTables_length select {
+  background: white;
+  border-radius: 4px;
+}
+
+#panel-tables .paginate_button {
+  border-radius: 4px;
+  padding: .4em .8em;
+}
+/************* End overwriting datatables settings *************/
+
+.select2-result-label {
+  font-size: .9em;
+}
+/************* End overwriting select2 settings *************/
+
+pre {
+  margin-top: 5px;
+}
+
+#appSelector {
+  width: calc(100% - 39px);
+}
+
+#app-selector {
+  margin-bottom: 10px;
+}
+
+#app-selector .select2-container {
+  width: 100%;
+}
+
+#btns-dialog {
+  position: absolute;
+  top: 10px;
+  right: 50px;
+}
+
+#clearApp {
+  float: right;
+}
+
+#panel-fileinfo {
+  font-size: .9em;
+}
+
+#panel-fileinfo .panel-body {
+  padding: 10px;
+}
+
+#panel-fileinfo td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+#panel-tables h3 {
+  font-size: 1.5em;
+}
+
+#panel-tables .panel-body {
+  padding: 10px 15px;
+  height: calc(100% - 30px);
+  overflow-y: scroll;
+}
+
+#panel-tables td {
+  font-size: .9em;
+}
+
+#toggle-fileinfo {
+  margin: 5px;
+}
+
+.accordion-heading {
+  cursor: pointer;
+}
+
+.accordion-heading:hover {
+  background-color: #eee;
+}
+
+.btn-browse {
+  font-size: 1em;
+}
+
+.btn-right, .btn-right-tabs {
+  float: right;
+}
+
+.btn-right-tabs {
+  margin-right: 5px;
+}
+
+.btn-submit {
+  font-size: 1em;
+}
+
+.btn-toggle {
+  padding: 5px;
+  font-size: 0.75em;
+  width: 75px;
+}
+
+.btn-xxs {
+  padding: 0px 2px;
+  font-size: 10px;
+}
+
+.fileinfo-table {
+  margin-right: 150px;
+}
+
+.historian-note {
+  position: fixed;
+  top: 51px;
+  z-index: 1000;
+  width: 100%;
+  padding: 5px 20px;
+}
+
+.list-item-active {
+  box-shadow: inset 1px 1px 5px rgba(0,0,0,.125);
+  background-color: #f3f3f3;
+}
+
+.expand-hint {
+  font-size: .8em;
+  margin-right: 5px;
+}
+
+.last-success {
+  text-align: right;
+}
+
+.glyphicon-inline-left {
+  margin-right: 5px;
+}
+
+/* Battery Historian blue theme and analysis entry points. */
+body {
+  background: #f4f8ff;
+  color: #17365d;
+}
+
+.navbar-inverse {
+  background-color: #0b3d91;
+  border-color: #082f70;
+}
+
+.navbar-inverse .navbar-brand,
+.navbar-inverse .navbar-nav > li > a {
+  color: #eaf3ff !important;
+}
+
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus,
+.navbar-inverse .navbar-brand:hover,
+.navbar-inverse .navbar-brand:focus {
+  color: #ffffff !important;
+  background-color: #1456b8 !important;
+}
+
+.panel-default {
+  border-color: #c4d8f5;
+  box-shadow: 0 2px 8px rgba(25, 86, 184, .08);
+}
+
+.panel-default > .panel-heading {
+  color: #123d78;
+  background-color: #e4efff;
+  border-color: #c4d8f5;
+}
+
+.nav-tabs > li.active > a,
+.nav-tabs > li.active > a:hover,
+.nav-tabs > li.active > a:focus {
+  color: #0b3d91;
+  border-top: 3px solid #1976d2;
+  border-bottom-color: transparent;
+}
+
+.btn-primary,
+.btn-submit {
+  color: #fff;
+  background-color: #1769aa;
+  border-color: #12558c;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-submit:hover,
+.btn-submit:focus {
+  background-color: #0b4f8a;
+  border-color: #083e6c;
+}
+
+#body-contents a {
+  color: #1261a0;
+}
+
+#panel-fileinfo,
+#panel-historian,
+#panel-powerstats,
+#panel-tables {
+  border-top: 3px solid #1976d2;
+}
+
+.historian-signal-panel {
+  border-top: 3px solid #00a0c6;
+}
+
+.historian-signal-card {
+  background: #f7fbff;
+  border: 1px solid #c5dcf7;
+  border-radius: 6px;
+  padding: 12px;
+  min-height: 110px;
+}
+
+.historian-signal-title {
+  color: #0b579f;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.historian-signal-value {
+  color: #123d78;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.historian-signal-muted {
+  color: #6180a5;
+  font-size: .9em;
+}
+
+.historian-signal-table {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.historian-signal-table td,
+.historian-signal-table th {
+  padding: 3px 6px;
+  border-bottom: 1px solid #dce9f8;
+  font-size: .9em;
+}
+
+.analysis-mode-switch {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.analysis-mode {
+  display: block;
+  flex: 1;
+  min-height: 58px;
+  padding: 9px 14px;
+  text-align: left;
+  color: #245184;
+  background: #eef6ff;
+  border: 1px solid #b7d0f1;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.analysis-mode:hover,
+.analysis-mode.active {
+  color: #fff;
+  background: #1769aa;
+  border-color: #0f5590;
+  text-decoration: none;
+}
+
+.analysis-mode small {
+  display: block;
+  margin: 3px 0 0 22px;
+  color: #6a88ad;
+}
+
+.analysis-mode:hover small,
+.analysis-mode.active small {
+  color: #d9edff;
+}
+
+.mode-description {
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  color: #456789;
+  background: #e8f2ff;
+  border-left: 3px solid #1976d2;
+  border-radius: 3px;
+}
+
+body.upload-page #body-contents {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding-top: 50px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+body.upload-page footer {
+  position: fixed;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  z-index: 5;
+  color: #6a88ad;
+  text-align: center;
+  background: transparent;
+}
+
+body.problem-analysis-mode footer {
+  display: none;
+}
+
+.message-title {
+  width: 150px;
+}
+
+.configurations tr:hover {
+  background-color: lightgrey;
+}
+
+.hidden {
+  display: none;
+}
+
+.quick-hint {
+  cursor: pointer;
+}
+
+.summary-title,
+.summary-title-inline {
+  font-weight: bold;
+  font-size: 1em;
+  margin: 10px 0px;
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.summary-title-inline {
+  cursor: pointer;
+}
+
+.summary-title:hover,
+.summary-title-inline:hover,
+.summary-title-highlight {
+  background: #ddd;
+}
+
+.summary-content {
+  font-size: 1em;
+  margin: 5px 0px;
+}
+
+.show-hide-inline {
+  top: -2px;
+  margin-right: 10px;
+}
+
+.table-copy {
+  float: right;
+  margin-left: 5px;
+}
+
+.table-sidebar .row {
+  padding-right: 5px;
+}
+
+.table-indices {
+  font-size: .9em;
+}
+.table-indices .panel-title {
+  font-size: 1.2em;
+}
+
+.table-indices .list-group-item {
+  cursor: pointer;
+  padding: 8px 15px;
+  word-break: break-all;
+}
+
+.table-indices .list-group-item:hover {
+  background: #f3f3f3;
+}
+
+#dialog .modal-body {
+  margin-bottom: 5px;
+  word-wrap: break-word;  /** Stop text from overflowing horizontally. */
+}
+
+@media screen and (min-width: 1200px) {  /** This is 900/(width % below). */
+  #dialog .modal-lgify {
+    width: 75%;
+  }
+}
+
+.multi-line {
+  white-space: pre-line;
+}
+
+.show-histogram {
+  padding: 3px 6px;
+}
+
+.wakeups-histogram .plot {
+  height: 300px;
+  width: 950px;
+}
+
+.wakeups-histogram .title {
+  text-align: center;
+}
+
+.wakeups-histogram div.xAxis div.tickLabel {
+  min-width: 110px;
+  /*
+    Align the date to the bottom of graph, regardless of text width.
+    Flot does not appear to have an option to set this.
+  */
+  text-align: right !important;
+  transform: rotate(-50deg) translate(-85px, 40px);
+  -ms-transform:rotate(-50deg) translate(-85px, 40px); /* IE 9 */
+  -moz-transform:rotate(-50deg) translate(-85px, 40px); /* Firefox */
+  -webkit-transform:rotate(-50deg) translate(-85px, 40px); /* Safari and Chrome */
+  -o-transform:rotate(-50deg) translate(-85px, 40px); /* Opera */
+  transform-origin: 0 0;
+}
+
+/* Firefox is...special. */
+.no-header td {
+  width: 1px;
+  white-space: nowrap;
+}
+
+#subsystem-state-content {
+  overflow: auto;
+}
+
+.subsystem-state-note,
+.subsystem-state-empty {
+  color: #6f86a3;
+}
+
+.subsystem-state-table {
+  min-width: 980px;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+
+.subsystem-state-table th {
+  white-space: nowrap;
+}
+
+.subsystem-state-table td {
+  vertical-align: middle !important;
+  white-space: nowrap;
+}
+
+.subsystem-state-table td small {
+  display: block;
+  margin-top: 2px;
+  color: #7894b5;
+  font-size: 10px;
+}
+
+.subsystem-state-sleeping {
+  color: #16803c;
+  font-weight: 600;
+}
+
+.subsystem-state-active {
+  color: #b06a00;
+  font-weight: 600;
+}
+
+.subsystem-state-missing {
+  color: #9aaec4;
+}

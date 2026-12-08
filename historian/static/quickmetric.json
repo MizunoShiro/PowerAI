@@ -1,0 +1,39 @@
+{
+    "ver": "0.1",
+    "groups": [
+        {
+            "name": "Power",
+            "logs": [
+                {
+                    "buffer": "System",
+                    "tag": "PowerManagerService"
+                },
+                {
+                    "buffer": "System",
+                    "tag": "AmazonLowPowerChargerUI"
+                },
+                {
+                    "buffer": "System",
+                    "tag": "AmazonPowerManagerVendorCallback"
+                }
+            ]
+        },
+        {
+            "name": "Audio",
+            "logs": [
+                {
+                    "buffer": "Main",
+                    "tag": "AudioALSACaptureDataClient"
+                },
+                {
+                    "buffer": "Main",
+                    "tag": "AudioALSACaptureDataProviderBase"
+                },
+                {
+                    "buffer": "Main",
+                    "tag": "AudioALSACaptureDataProviderNormal"
+                }
+            ]
+        }
+    ]
+}

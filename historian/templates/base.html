@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+Copyright 2016 Google Inc. All rights reserved.
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+      http://www.apache.org/licenses/LICENSE-2.0
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="static/jquery-ui.css">
+    <script src="static/jquery.js"></script>
+    <script src="static/jquery-ui.min.js"></script>
+
+    <link rel="stylesheet" href="static/select2.css">
+    <link rel="stylesheet" href="static/jquery.contextMenu.css">
+    <link rel="stylesheet" href="static/jquery.dataTables.css">
+    <script src="static/select2.js"></script>
+    <script src="static/jquery.contextMenu.js"></script>
+    <script src="static/jquery.dataTables.js"></script>
+    <script src="static/moment.js"></script>
+    <script src="static/moment-timezone-with-data.js"></script>
+
+    <!-- <script type="text/javascript" src="static/jsapi.js"></script> -->
+    <!-- Loading fonts with https://www.gstatic.com/external_hosted/twitter_bootstrap_css/css/bootstrap.min.css is blocked by CORS policy, which means icons won't load. -->
+    <link rel="stylesheet" href="static/bootstrap.min.css">
+    <script src="static/bootstrap.min.js"></script>
+    <script src="static/FileSaver.js"></script>
+
+    <script src="static/jquery.flot.min.js" type="text/javascript"></script>
+    <script src="third_party/flot-axislabels/jquery.flot.axislabels.js?ver={{.ResVersion}}" type="text/javascript"></script>
+    <script src="static/jquery.flot.orderBars.js" type="text/javascript"></script>
+    <script src="static/jquery.flot.pie.min.js" type="text/javascript"></script>
+
+    <link type="text/css" rel="stylesheet" href="static/stylesheet.css?ver=custom-8">
+    <link type="text/css" rel="stylesheet" href="static/historian.css?ver={{.ResVersion}}">
+    <link type="text/css" rel="stylesheet" href="static/histogram.css?ver={{.ResVersion}}">
+    <link type="text/css" rel="stylesheet" href="static/upload.css?ver=custom-17">
+
+    <script src="static/jquery.form.min.js" charset="utf-8"></script>
+
+    <script type="text/javascript" src="static/d3.min.js"></script>
+    <script type="text/javascript" src="static/datetimepicker_css.js"></script>
+
+    {{ if .IsOptimizedJs }}
+    <script>CLOSURE_NO_DEPS=true</script>
+    <script src="compiled/historian-optimized.js?ver={{.ResVersion}}"></script>
+    {{ else }}
+    <!-- Need to load Closure in header. -->
+    <script>CLOSURE_NO_DEPS=true</script>
+    <script type="text/javascript" src="third_party/closure-library/closure/goog/base.js"></script>
+    <script type="text/javascript" src="compiled/historian_deps-runfiles.js"></script>
+    {{ end }}
+
+    <script src="static/custom-historian.js?ver=custom-32"></script>
+
+    <title>PowerAI</title>
+  </head>
+
+  <body>
+    <div class="alert alert-warning historian-note" style="display: none">
+      <strong>Note: </strong>
+      <span>Note Content</span>
+      <button type="button" class="close" data-dismiss="alert">
+        <span>&times;</span>
+      </button>
+    </div>
+    <div id="body-contents" class="container-fluid" style="padding-top: 0">
+      {{template "body" .}}
+    </div>
+    <div class="modal fade" id="dialog" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-lgify">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            <h4 class="modal-title"></h4>
+          </div>
+          <div class="modal-body"></div>
+        </div>
+      </div>
+    </div>
+    <div id="copy-content" style="display: none;">
+      {{template "copy" .}}
+    </div>
+    <footer>
+        PowerAI · 原生电池与功耗分析
+      </footer>   
+  </body>
+</html>

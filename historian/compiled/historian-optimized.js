@@ -1,0 +1,10589 @@
+var COMPILED = false;
+var goog = goog || {};
+goog.global = this;
+goog.global.CLOSURE_UNCOMPILED_DEFINES;
+goog.global.CLOSURE_DEFINES;
+goog.isDef = function(val) {
+  return val !== void 0;
+};
+goog.isString = function(val) {
+  return typeof val == "string";
+};
+goog.isBoolean = function(val) {
+  return typeof val == "boolean";
+};
+goog.isNumber = function(val) {
+  return typeof val == "number";
+};
+goog.exportPath_ = function(name, opt_object, opt_objectToExportTo) {
+  var parts = name.split(".");
+  var cur = opt_objectToExportTo || goog.global;
+  if (!(parts[0] in cur) && typeof cur.execScript != "undefined") {
+    cur.execScript("var " + parts[0]);
+  }
+  for (var part;parts.length && (part = parts.shift());) {
+    if (!parts.length && goog.isDef(opt_object)) {
+      cur[part] = opt_object;
+    } else {
+      if (cur[part] && cur[part] !== Object.prototype[part]) {
+        cur = cur[part];
+      } else {
+        cur = cur[part] = {};
+      }
+    }
+  }
+};
+goog.define = function(name, defaultValue) {
+  var value = defaultValue;
+  if (!COMPILED) {
+    var uncompiledDefines = goog.global.CLOSURE_UNCOMPILED_DEFINES;
+    var defines = goog.global.CLOSURE_DEFINES;
+    if (uncompiledDefines && (uncompiledDefines).nodeType === undefined && Object.prototype.hasOwnProperty.call(uncompiledDefines, name)) {
+      value = uncompiledDefines[name];
+    } else {
+      if (defines && (defines).nodeType === undefined && Object.prototype.hasOwnProperty.call(defines, name)) {
+        value = defines[name];
+      }
+    }
+  }
+  goog.exportPath_(name, value);
+};
+goog.define("goog.DEBUG", true);
+goog.define("goog.LOCALE", "en");
+goog.define("goog.TRUSTED_SITE", true);
+goog.define("goog.STRICT_MODE_COMPATIBLE", false);
+goog.define("goog.DISALLOW_TEST_ONLY_CODE", COMPILED && !goog.DEBUG);
+goog.define("goog.ENABLE_CHROME_APP_SAFE_SCRIPT_LOADING", false);
+goog.provide = function(name) {
+  if (goog.isInModuleLoader_()) {
+    throw new Error("goog.provide cannot be used within a module.");
+  }
+  if (!COMPILED) {
+    if (goog.isProvided_(name)) {
+      throw new Error('Namespace "' + name + '" already declared.');
+    }
+  }
+  goog.constructNamespace_(name);
+};
+goog.constructNamespace_ = function(name, opt_obj) {
+  if (!COMPILED) {
+    delete goog.implicitNamespaces_[name];
+    var namespace = name;
+    while (namespace = namespace.substring(0, namespace.lastIndexOf("."))) {
+      if (goog.getObjectByName(namespace)) {
+        break;
+      }
+      goog.implicitNamespaces_[namespace] = true;
+    }
+  }
+  goog.exportPath_(name, opt_obj);
+};
+goog.getScriptNonce = function() {
+  if (goog.cspNonce_ === null) {
+    goog.cspNonce_ = goog.getScriptNonce_(goog.global.document) || "";
+  }
+  return goog.cspNonce_;
+};
+goog.NONCE_PATTERN_ = /^[\w+/_-]+[=]{0,2}$/;
+goog.cspNonce_ = null;
+goog.getScriptNonce_ = function(doc) {
+  var script = doc.querySelector("script[nonce]");
+  if (script) {
+    var nonce = script["nonce"] || script.getAttribute("nonce");
+    if (nonce && goog.NONCE_PATTERN_.test(nonce)) {
+      return nonce;
+    }
+  }
+  return null;
+};
+goog.VALID_MODULE_RE_ = /^[a-zA-Z_$][a-zA-Z0-9._$]*$/;
+goog.module = function(name) {
+  if (!goog.isString(name) || !name || name.search(goog.VALID_MODULE_RE_) == -1) {
+    throw new Error("Invalid module identifier");
+  }
+  if (!goog.isInGoogModuleLoader_()) {
+    throw new Error("Module " + name + " has been loaded incorrectly. Note, " + "modules cannot be loaded as normal scripts. They require some kind of " + "pre-processing step. You're likely trying to load a module via a " + "script tag or as a part of a concatenated bundle without rewriting the " + "module. For more info see: " + "https://github.com/google/closure-library/wiki/goog.module:-an-ES6-module-like-alternative-to-goog.provide.");
+  }
+  if (goog.moduleLoaderState_.moduleName) {
+    throw new Error("goog.module may only be called once per module.");
+  }
+  goog.moduleLoaderState_.moduleName = name;
+  if (!COMPILED) {
+    if (goog.isProvided_(name)) {
+      throw new Error('Namespace "' + name + '" already declared.');
+    }
+    delete goog.implicitNamespaces_[name];
+  }
+};
+goog.module.get = function(name) {
+  return goog.module.getInternal_(name);
+};
+goog.module.getInternal_ = function(name) {
+  if (!COMPILED) {
+    if (name in goog.loadedModules_) {
+      return goog.loadedModules_[name].exports;
+    } else {
+      if (!goog.implicitNamespaces_[name]) {
+        var ns = goog.getObjectByName(name);
+        return ns != null ? ns : null;
+      }
+    }
+  }
+  return null;
+};
+goog.ModuleType = {ES6:"es6", GOOG:"goog"};
+goog.moduleLoaderState_ = null;
+goog.isInModuleLoader_ = function() {
+  return goog.isInGoogModuleLoader_() || goog.isInEs6ModuleLoader_();
+};
+goog.isInGoogModuleLoader_ = function() {
+  return !!goog.moduleLoaderState_ && goog.moduleLoaderState_.type == goog.ModuleType.GOOG;
+};
+goog.isInEs6ModuleLoader_ = function() {
+  var inLoader = !!goog.moduleLoaderState_ && goog.moduleLoaderState_.type == goog.ModuleType.ES6;
+  if (inLoader) {
+    return true;
+  }
+  var jscomp = goog.global["$jscomp"];
+  if (jscomp) {
+    if (typeof jscomp.getCurrentModulePath != "function") {
+      return false;
+    }
+    return !!jscomp.getCurrentModulePath();
+  }
+  return false;
+};
+goog.getModulePath_ = function() {
+  return goog.moduleLoaderState_ && goog.moduleLoaderState_.path;
+};
+goog.module.declareLegacyNamespace = function() {
+  if (!COMPILED && !goog.isInGoogModuleLoader_()) {
+    throw new Error("goog.module.declareLegacyNamespace must be called from " + "within a goog.module");
+  }
+  if (!COMPILED && !goog.moduleLoaderState_.moduleName) {
+    throw new Error("goog.module must be called prior to " + "goog.module.declareLegacyNamespace.");
+  }
+  goog.moduleLoaderState_.declareLegacyNamespace = true;
+};
+goog.module.declareNamespace = function(namespace) {
+  if (!COMPILED) {
+    if (!goog.isInEs6ModuleLoader_()) {
+      throw new Error("goog.module.declareNamespace may only be called from " + "within an ES6 module");
+    }
+    if (goog.moduleLoaderState_ && goog.moduleLoaderState_.moduleName) {
+      throw new Error("goog.module.declareNamespace may only be called once per module.");
+    }
+    if (namespace in goog.loadedModules_) {
+      throw new Error('Module with namespace "' + namespace + '" already exists.');
+    }
+  }
+  if (goog.moduleLoaderState_) {
+    goog.moduleLoaderState_.moduleName = namespace;
+  } else {
+    var jscomp = goog.global["$jscomp"];
+    if (!jscomp || typeof jscomp.getCurrentModulePath != "function") {
+      throw new Error('Module with namespace "' + namespace + '" has been loaded incorrectly.');
+    }
+    var exports = jscomp.require(jscomp.getCurrentModulePath());
+    goog.loadedModules_[namespace] = {exports:exports, type:goog.ModuleType.ES6, moduleId:namespace};
+  }
+};
+goog.setTestOnly = function(opt_message) {
+  if (goog.DISALLOW_TEST_ONLY_CODE) {
+    opt_message = opt_message || "";
+    throw new Error("Importing test-only code into non-debug environment" + (opt_message ? ": " + opt_message : "."));
+  }
+};
+goog.forwardDeclare = function(name) {
+};
+goog.forwardDeclare("Document");
+goog.forwardDeclare("HTMLScriptElement");
+goog.forwardDeclare("XMLHttpRequest");
+if (!COMPILED) {
+  goog.isProvided_ = function(name) {
+    return name in goog.loadedModules_ || !goog.implicitNamespaces_[name] && goog.isDefAndNotNull(goog.getObjectByName(name));
+  };
+  goog.implicitNamespaces_ = {"goog.module":true};
+}
+goog.getObjectByName = function(name, opt_obj) {
+  var parts = name.split(".");
+  var cur = opt_obj || goog.global;
+  for (var i = 0;i < parts.length;i++) {
+    cur = cur[parts[i]];
+    if (!goog.isDefAndNotNull(cur)) {
+      return null;
+    }
+  }
+  return cur;
+};
+goog.globalize = function(obj, opt_global) {
+  var global = opt_global || goog.global;
+  for (var x in obj) {
+    global[x] = obj[x];
+  }
+};
+goog.addDependency = function(relPath, provides, requires, opt_loadFlags) {
+  if (!COMPILED && goog.DEPENDENCIES_ENABLED) {
+    goog.debugLoader_.addDependency(relPath, provides, requires, opt_loadFlags);
+  }
+};
+goog.define("goog.ENABLE_DEBUG_LOADER", true);
+goog.logToConsole_ = function(msg) {
+  if (goog.global.console) {
+    goog.global.console["error"](msg);
+  }
+};
+goog.require = function(namespace) {
+  if (!COMPILED) {
+    if (goog.ENABLE_DEBUG_LOADER) {
+      goog.debugLoader_.requested(namespace);
+    }
+    if (goog.isProvided_(namespace)) {
+      if (goog.isInModuleLoader_()) {
+        return goog.module.getInternal_(namespace);
+      }
+    } else {
+      if (goog.ENABLE_DEBUG_LOADER) {
+        var moduleLoaderState = goog.moduleLoaderState_;
+        goog.moduleLoaderState_ = null;
+        try {
+          goog.debugLoader_.load_(namespace);
+        } finally {
+          goog.moduleLoaderState_ = moduleLoaderState;
+        }
+      }
+    }
+    return null;
+  }
+};
+goog.basePath = "";
+goog.global.CLOSURE_BASE_PATH;
+goog.global.CLOSURE_NO_DEPS;
+goog.global.CLOSURE_IMPORT_SCRIPT;
+goog.nullFunction = function() {
+};
+goog.abstractMethod = function() {
+  throw new Error("unimplemented abstract method");
+};
+goog.addSingletonGetter = function(ctor) {
+  ctor.instance_ = undefined;
+  ctor.getInstance = function() {
+    if (ctor.instance_) {
+      return ctor.instance_;
+    }
+    if (goog.DEBUG) {
+      goog.instantiatedSingletons_[goog.instantiatedSingletons_.length] = ctor;
+    }
+    return ctor.instance_ = new ctor;
+  };
+};
+goog.instantiatedSingletons_ = [];
+goog.define("goog.LOAD_MODULE_USING_EVAL", true);
+goog.define("goog.SEAL_MODULE_EXPORTS", goog.DEBUG);
+goog.loadedModules_ = {};
+goog.DEPENDENCIES_ENABLED = !COMPILED && goog.ENABLE_DEBUG_LOADER;
+goog.define("goog.TRANSPILE", "detect");
+goog.define("goog.TRANSPILER", "transpile.js");
+goog.hasBadLetScoping = null;
+goog.useSafari10Workaround = function() {
+  if (goog.hasBadLetScoping == null) {
+    var hasBadLetScoping;
+    try {
+      hasBadLetScoping = !eval('"use strict";' + "let x = 1; function f() { return typeof x; };" + 'f() == "number";');
+    } catch (e) {
+      hasBadLetScoping = false;
+    }
+    goog.hasBadLetScoping = hasBadLetScoping;
+  }
+  return goog.hasBadLetScoping;
+};
+goog.workaroundSafari10EvalBug = function(moduleDef) {
+  return "(function(){" + moduleDef + "\n" + ";" + "})();\n";
+};
+goog.loadModule = function(moduleDef, opt_path) {
+  var previousState = goog.moduleLoaderState_;
+  try {
+    goog.moduleLoaderState_ = {moduleName:"", declareLegacyNamespace:false, type:goog.ModuleType.GOOG, path:opt_path};
+    var exports;
+    if (goog.isFunction(moduleDef)) {
+      exports = moduleDef.call(undefined, {});
+    } else {
+      if (goog.isString(moduleDef)) {
+        if (goog.useSafari10Workaround()) {
+          moduleDef = goog.workaroundSafari10EvalBug(moduleDef);
+        }
+        exports = goog.loadModuleFromSource_.call(undefined, moduleDef);
+      } else {
+        throw new Error("Invalid module definition");
+      }
+    }
+    var moduleName = goog.moduleLoaderState_.moduleName;
+    if (goog.isString(moduleName) && moduleName) {
+      if (goog.moduleLoaderState_.declareLegacyNamespace) {
+        goog.constructNamespace_(moduleName, exports);
+      } else {
+        if (goog.SEAL_MODULE_EXPORTS && Object.seal && typeof exports == "object" && exports != null) {
+          Object.seal(exports);
+        }
+      }
+      var data = {exports:exports, type:goog.ModuleType.GOOG, moduleId:goog.moduleLoaderState_.moduleName};
+      goog.loadedModules_[moduleName] = data;
+      opt_path && (goog.loadedModules_[opt_path] = data);
+    } else {
+      throw new Error('Invalid module name "' + moduleName + '"');
+    }
+  } finally {
+    goog.moduleLoaderState_ = previousState;
+  }
+};
+goog.loadModuleFromSource_ = (function() {
+  var exports = {};
+  eval(arguments[0]);
+  return exports;
+});
+goog.normalizePath_ = function(path) {
+  var components = path.split("/");
+  var i = 0;
+  while (i < components.length) {
+    if (components[i] == ".") {
+      components.splice(i, 1);
+    } else {
+      if (i && components[i] == ".." && components[i - 1] && components[i - 1] != "..") {
+        components.splice(--i, 2);
+      } else {
+        i++;
+      }
+    }
+  }
+  return components.join("/");
+};
+goog.global.CLOSURE_LOAD_FILE_SYNC;
+goog.loadFileSync_ = function(src) {
+  if (goog.global.CLOSURE_LOAD_FILE_SYNC) {
+    return goog.global.CLOSURE_LOAD_FILE_SYNC(src);
+  } else {
+    try {
+      var xhr = new goog.global["XMLHttpRequest"];
+      xhr.open("get", src, false);
+      xhr.send();
+      return xhr.status == 0 || xhr.status == 200 ? xhr.responseText : null;
+    } catch (err) {
+      return null;
+    }
+  }
+};
+goog.transpile_ = function(code, path) {
+  var jscomp = goog.global["$jscomp"];
+  if (!jscomp) {
+    goog.global["$jscomp"] = jscomp = {};
+  }
+  var transpile = jscomp.transpile;
+  if (!transpile) {
+    var transpilerPath = goog.basePath + goog.TRANSPILER;
+    var transpilerCode = goog.loadFileSync_(transpilerPath);
+    if (transpilerCode) {
+      (function() {
+        eval(transpilerCode + "\n//# sourceURL=" + transpilerPath);
+      }).call(goog.global);
+      if (goog.global["$gwtExport"] && goog.global["$gwtExport"]["$jscomp"] && !goog.global["$gwtExport"]["$jscomp"]["transpile"]) {
+        throw new Error('The transpiler did not properly export the "transpile" ' + "method. $gwtExport: " + JSON.stringify(goog.global["$gwtExport"]));
+      }
+      goog.global["$jscomp"].transpile = goog.global["$gwtExport"]["$jscomp"]["transpile"];
+      jscomp = goog.global["$jscomp"];
+      transpile = jscomp.transpile;
+    }
+  }
+  if (!transpile) {
+    var suffix = " requires transpilation but no transpiler was found.";
+    transpile = jscomp.transpile = function(code, path) {
+      goog.logToConsole_(path + suffix);
+      return code;
+    };
+  }
+  return transpile(code, path);
+};
+goog.typeOf = function(value) {
+  var s = typeof value;
+  if (s == "object") {
+    if (value) {
+      if (value instanceof Array) {
+        return "array";
+      } else {
+        if (value instanceof Object) {
+          return s;
+        }
+      }
+      var className = Object.prototype.toString.call((value));
+      if (className == "[object Window]") {
+        return "object";
+      }
+      if (className == "[object Array]" || typeof value.length == "number" && typeof value.splice != "undefined" && typeof value.propertyIsEnumerable != "undefined" && !value.propertyIsEnumerable("splice")) {
+        return "array";
+      }
+      if (className == "[object Function]" || typeof value.call != "undefined" && typeof value.propertyIsEnumerable != "undefined" && !value.propertyIsEnumerable("call")) {
+        return "function";
+      }
+    } else {
+      return "null";
+    }
+  } else {
+    if (s == "function" && typeof value.call == "undefined") {
+      return "object";
+    }
+  }
+  return s;
+};
+goog.isNull = function(val) {
+  return val === null;
+};
+goog.isDefAndNotNull = function(val) {
+  return val != null;
+};
+goog.isArray = function(val) {
+  return goog.typeOf(val) == "array";
+};
+goog.isArrayLike = function(val) {
+  var type = goog.typeOf(val);
+  return type == "array" || type == "object" && typeof val.length == "number";
+};
+goog.isDateLike = function(val) {
+  return goog.isObject(val) && typeof val.getFullYear == "function";
+};
+goog.isFunction = function(val) {
+  return goog.typeOf(val) == "function";
+};
+goog.isObject = function(val) {
+  var type = typeof val;
+  return type == "object" && val != null || type == "function";
+};
+goog.getUid = function(obj) {
+  return obj[goog.UID_PROPERTY_] || (obj[goog.UID_PROPERTY_] = ++goog.uidCounter_);
+};
+goog.hasUid = function(obj) {
+  return !!obj[goog.UID_PROPERTY_];
+};
+goog.removeUid = function(obj) {
+  if (obj !== null && "removeAttribute" in obj) {
+    obj.removeAttribute(goog.UID_PROPERTY_);
+  }
+  try {
+    delete obj[goog.UID_PROPERTY_];
+  } catch (ex) {
+  }
+};
+goog.UID_PROPERTY_ = "closure_uid_" + (Math.random() * 1e9 >>> 0);
+goog.uidCounter_ = 0;
+goog.getHashCode = goog.getUid;
+goog.removeHashCode = goog.removeUid;
+goog.cloneObject = function(obj) {
+  var type = goog.typeOf(obj);
+  if (type == "object" || type == "array") {
+    if (typeof obj.clone === "function") {
+      return obj.clone();
+    }
+    var clone = type == "array" ? [] : {};
+    for (var key in obj) {
+      clone[key] = goog.cloneObject(obj[key]);
+    }
+    return clone;
+  }
+  return obj;
+};
+goog.bindNative_ = function(fn, selfObj, var_args) {
+  return (fn.call.apply(fn.bind, arguments));
+};
+goog.bindJs_ = function(fn, selfObj, var_args) {
+  if (!fn) {
+    throw new Error;
+  }
+  if (arguments.length > 2) {
+    var boundArgs = Array.prototype.slice.call(arguments, 2);
+    return function() {
+      var newArgs = Array.prototype.slice.call(arguments);
+      Array.prototype.unshift.apply(newArgs, boundArgs);
+      return fn.apply(selfObj, newArgs);
+    };
+  } else {
+    return function() {
+      return fn.apply(selfObj, arguments);
+    };
+  }
+};
+goog.bind = function(fn, selfObj, var_args) {
+  if (Function.prototype.bind && Function.prototype.bind.toString().indexOf("native code") != -1) {
+    goog.bind = goog.bindNative_;
+  } else {
+    goog.bind = goog.bindJs_;
+  }
+  return goog.bind.apply(null, arguments);
+};
+goog.partial = function(fn, var_args) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return function() {
+    var newArgs = args.slice();
+    newArgs.push.apply(newArgs, arguments);
+    return fn.apply(this, newArgs);
+  };
+};
+goog.mixin = function(target, source) {
+  for (var x in source) {
+    target[x] = source[x];
+  }
+};
+goog.now = goog.TRUSTED_SITE && Date.now || function() {
+  return +new Date;
+};
+goog.globalEval = function(script) {
+  if (goog.global.execScript) {
+    goog.global.execScript(script, "JavaScript");
+  } else {
+    if (goog.global.eval) {
+      if (goog.evalWorksForGlobals_ == null) {
+        try {
+          goog.global.eval("var _evalTest_ = 1;");
+        } catch (ignore) {
+        }
+        if (typeof goog.global["_evalTest_"] != "undefined") {
+          try {
+            delete goog.global["_evalTest_"];
+          } catch (ignore$8) {
+          }
+          goog.evalWorksForGlobals_ = true;
+        } else {
+          goog.evalWorksForGlobals_ = false;
+        }
+      }
+      if (goog.evalWorksForGlobals_) {
+        goog.global.eval(script);
+      } else {
+        var doc = goog.global.document;
+        var scriptElt = (doc.createElement("SCRIPT"));
+        scriptElt.type = "text/javascript";
+        scriptElt.defer = false;
+        scriptElt.appendChild(doc.createTextNode(script));
+        doc.head.appendChild(scriptElt);
+        doc.head.removeChild(scriptElt);
+      }
+    } else {
+      throw new Error("goog.globalEval not available");
+    }
+  }
+};
+goog.evalWorksForGlobals_ = null;
+goog.cssNameMapping_;
+goog.cssNameMappingStyle_;
+goog.global.CLOSURE_CSS_NAME_MAP_FN;
+goog.getCssName = function(className, opt_modifier) {
+  if (String(className).charAt(0) == ".") {
+    throw new Error('className passed in goog.getCssName must not start with ".".' + " You passed: " + className);
+  }
+  var getMapping = function(cssName) {
+    return goog.cssNameMapping_[cssName] || cssName;
+  };
+  var renameByParts = function(cssName) {
+    var parts = cssName.split("-");
+    var mapped = [];
+    for (var i = 0;i < parts.length;i++) {
+      mapped.push(getMapping(parts[i]));
+    }
+    return mapped.join("-");
+  };
+  var rename;
+  if (goog.cssNameMapping_) {
+    rename = goog.cssNameMappingStyle_ == "BY_WHOLE" ? getMapping : renameByParts;
+  } else {
+    rename = function(a) {
+      return a;
+    };
+  }
+  var result = opt_modifier ? className + "-" + rename(opt_modifier) : rename(className);
+  if (goog.global.CLOSURE_CSS_NAME_MAP_FN) {
+    return goog.global.CLOSURE_CSS_NAME_MAP_FN(result);
+  }
+  return result;
+};
+goog.setCssNameMapping = function(mapping, opt_style) {
+  goog.cssNameMapping_ = mapping;
+  goog.cssNameMappingStyle_ = opt_style;
+};
+goog.global.CLOSURE_CSS_NAME_MAPPING;
+if (!COMPILED && goog.global.CLOSURE_CSS_NAME_MAPPING) {
+  goog.cssNameMapping_ = goog.global.CLOSURE_CSS_NAME_MAPPING;
+}
+goog.getMsg = function(str, opt_values) {
+  if (opt_values) {
+    str = str.replace(/\{\$([^}]+)}/g, function(match, key) {
+      return opt_values != null && key in opt_values ? opt_values[key] : match;
+    });
+  }
+  return str;
+};
+goog.getMsgWithFallback = function(a, b) {
+  return a;
+};
+goog.exportSymbol = function(publicPath, object, opt_objectToExportTo) {
+  goog.exportPath_(publicPath, object, opt_objectToExportTo);
+};
+goog.exportProperty = function(object, publicName, symbol) {
+  object[publicName] = symbol;
+};
+goog.inherits = function(childCtor, parentCtor) {
+  function tempCtor() {
+  }
+  tempCtor.prototype = parentCtor.prototype;
+  childCtor.superClass_ = parentCtor.prototype;
+  childCtor.prototype = new tempCtor;
+  childCtor.prototype.constructor = childCtor;
+  childCtor.base = function(me, methodName, var_args) {
+    var args = new Array(arguments.length - 2);
+    for (var i = 2;i < arguments.length;i++) {
+      args[i - 2] = arguments[i];
+    }
+    return parentCtor.prototype[methodName].apply(me, args);
+  };
+};
+goog.base = function(me, opt_methodName, var_args) {
+  var caller = arguments.callee.caller;
+  if (goog.STRICT_MODE_COMPATIBLE || goog.DEBUG && !caller) {
+    throw new Error("arguments.caller not defined.  goog.base() cannot be used " + "with strict mode code. See " + "http://www.ecma-international.org/ecma-262/5.1/#sec-C");
+  }
+  if (typeof caller.superClass_ !== "undefined") {
+    var ctorArgs = new Array(arguments.length - 1);
+    for (var i = 1;i < arguments.length;i++) {
+      ctorArgs[i - 1] = arguments[i];
+    }
+    return caller.superClass_.constructor.apply(me, ctorArgs);
+  }
+  if (typeof opt_methodName != "string" && typeof opt_methodName != "symbol") {
+    throw new Error("method names provided to goog.base must be a string or a symbol");
+  }
+  var args = new Array(arguments.length - 2);
+  for (var i = 2;i < arguments.length;i++) {
+    args[i - 2] = arguments[i];
+  }
+  var foundCaller = false;
+  for (var ctor = me.constructor;ctor;ctor = ctor.superClass_ && ctor.superClass_.constructor) {
+    if (ctor.prototype[opt_methodName] === caller) {
+      foundCaller = true;
+    } else {
+      if (foundCaller) {
+        return ctor.prototype[opt_methodName].apply(me, args);
+      }
+    }
+  }
+  if (me[opt_methodName] === caller) {
+    return me.constructor.prototype[opt_methodName].apply(me, args);
+  } else {
+    throw new Error("goog.base called from a method of one name " + "to a method of a different name");
+  }
+};
+goog.scope = function(fn) {
+  if (goog.isInModuleLoader_()) {
+    throw new Error("goog.scope is not supported within a module.");
+  }
+  fn.call(goog.global);
+};
+if (!COMPILED) {
+  goog.global["COMPILED"] = COMPILED;
+}
+goog.defineClass = function(superClass, def) {
+  var constructor = def.constructor;
+  var statics = def.statics;
+  if (!constructor || constructor == Object.prototype.constructor) {
+    constructor = function() {
+      throw new Error("cannot instantiate an interface (no constructor defined).");
+    };
+  }
+  var cls = goog.defineClass.createSealingConstructor_(constructor, superClass);
+  if (superClass) {
+    goog.inherits(cls, superClass);
+  }
+  delete def.constructor;
+  delete def.statics;
+  goog.defineClass.applyProperties_(cls.prototype, def);
+  if (statics != null) {
+    if (statics instanceof Function) {
+      statics(cls);
+    } else {
+      goog.defineClass.applyProperties_(cls, statics);
+    }
+  }
+  return cls;
+};
+goog.defineClass.ClassDescriptor;
+goog.define("goog.defineClass.SEAL_CLASS_INSTANCES", goog.DEBUG);
+goog.defineClass.createSealingConstructor_ = function(ctr, superClass) {
+  if (!goog.defineClass.SEAL_CLASS_INSTANCES) {
+    return ctr;
+  }
+  var superclassSealable = !goog.defineClass.isUnsealable_(superClass);
+  var wrappedCtr = function() {
+    var instance = ctr.apply(this, arguments) || this;
+    instance[goog.UID_PROPERTY_] = instance[goog.UID_PROPERTY_];
+    if (this.constructor === wrappedCtr && superclassSealable && Object.seal instanceof Function) {
+      Object.seal(instance);
+    }
+    return instance;
+  };
+  return wrappedCtr;
+};
+goog.defineClass.isUnsealable_ = function(ctr) {
+  return ctr && ctr.prototype && ctr.prototype[goog.UNSEALABLE_CONSTRUCTOR_PROPERTY_];
+};
+goog.defineClass.OBJECT_PROTOTYPE_FIELDS_ = ["constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "toString", "valueOf"];
+goog.defineClass.applyProperties_ = function(target, source) {
+  var key;
+  for (key in source) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      target[key] = source[key];
+    }
+  }
+  for (var i = 0;i < goog.defineClass.OBJECT_PROTOTYPE_FIELDS_.length;i++) {
+    key = goog.defineClass.OBJECT_PROTOTYPE_FIELDS_[i];
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      target[key] = source[key];
+    }
+  }
+};
+goog.tagUnsealableClass = function(ctr) {
+  if (!COMPILED && goog.defineClass.SEAL_CLASS_INSTANCES) {
+    ctr.prototype[goog.UNSEALABLE_CONSTRUCTOR_PROPERTY_] = true;
+  }
+};
+goog.UNSEALABLE_CONSTRUCTOR_PROPERTY_ = "goog_defineClass_legacy_unsealable";
+if (!COMPILED && goog.DEPENDENCIES_ENABLED) {
+  goog.inHtmlDocument_ = function() {
+    var doc = goog.global.document;
+    return doc != null && "write" in doc;
+  };
+  goog.isDocumentLoading_ = function() {
+    var doc = goog.global.document;
+    return doc.attachEvent ? doc.readyState != "complete" : doc.readyState == "loading";
+  };
+  goog.findBasePath_ = function() {
+    if (goog.isDef(goog.global.CLOSURE_BASE_PATH) && goog.isString(goog.global.CLOSURE_BASE_PATH)) {
+      goog.basePath = goog.global.CLOSURE_BASE_PATH;
+      return;
+    } else {
+      if (!goog.inHtmlDocument_()) {
+        return;
+      }
+    }
+    var doc = goog.global.document;
+    var currentScript = doc.currentScript;
+    if (currentScript) {
+      var scripts = [currentScript];
+    } else {
+      var scripts = doc.getElementsByTagName("SCRIPT");
+    }
+    for (var i = scripts.length - 1;i >= 0;--i) {
+      var script = (scripts[i]);
+      var src = script.src;
+      var qmark = src.lastIndexOf("?");
+      var l = qmark == -1 ? src.length : qmark;
+      if (src.substr(l - 7, 7) == "base.js") {
+        goog.basePath = src.substr(0, l - 7);
+        return;
+      }
+    }
+  };
+  goog.findBasePath_();
+  goog.Transpiler = function() {
+    this.requiresTranspilation_ = null;
+  };
+  goog.Transpiler.prototype.createRequiresTranspilation_ = function() {
+    var requiresTranspilation = {"es3":false};
+    var transpilationRequiredForAllLaterModes = false;
+    function addNewerLanguageTranspilationCheck(modeName, isSupported) {
+      if (transpilationRequiredForAllLaterModes) {
+        requiresTranspilation[modeName] = true;
+      } else {
+        if (isSupported()) {
+          requiresTranspilation[modeName] = false;
+        } else {
+          requiresTranspilation[modeName] = true;
+          transpilationRequiredForAllLaterModes = true;
+        }
+      }
+    }
+    function evalCheck(code) {
+      try {
+        return !!eval(code);
+      } catch (ignored) {
+        return false;
+      }
+    }
+    var userAgent = goog.global.navigator && goog.global.navigator.userAgent ? goog.global.navigator.userAgent : "";
+    addNewerLanguageTranspilationCheck("es5", function() {
+      return evalCheck("[1,].length==1");
+    });
+    addNewerLanguageTranspilationCheck("es6", function() {
+      var re = /Edge\/(\d+)(\.\d)*/i;
+      var edgeUserAgent = userAgent.match(re);
+      if (edgeUserAgent && Number(edgeUserAgent[1]) < 15) {
+        return false;
+      }
+      var es6fullTest = "class X{constructor(){if(new.target!=String)throw 1;this.x=42}}" + "let q=Reflect.construct(X,[],String);if(q.x!=42||!(q instanceof " + "String))throw 1;for(const a of[2,3]){if(a==2)continue;function " + "f(z={a}){let a=0;return z.a}{function f(){return 0;}}return f()" + "==3}";
+      return evalCheck('(()=>{"use strict";' + es6fullTest + "})()");
+    });
+    addNewerLanguageTranspilationCheck("es6-impl", function() {
+      return true;
+    });
+    addNewerLanguageTranspilationCheck("es7", function() {
+      return evalCheck("2 ** 2 == 4");
+    });
+    addNewerLanguageTranspilationCheck("es8", function() {
+      return evalCheck("async () => 1, true");
+    });
+    addNewerLanguageTranspilationCheck("es9", function() {
+      return evalCheck("({...rest} = {}), true");
+    });
+    addNewerLanguageTranspilationCheck("es_next", function() {
+      return false;
+    });
+    return requiresTranspilation;
+  };
+  goog.Transpiler.prototype.needsTranspile = function(lang, module) {
+    if (goog.TRANSPILE == "always") {
+      return true;
+    } else {
+      if (goog.TRANSPILE == "never") {
+        return false;
+      } else {
+        if (!this.requiresTranspilation_) {
+          this.requiresTranspilation_ = this.createRequiresTranspilation_();
+        }
+      }
+    }
+    if (lang in this.requiresTranspilation_) {
+      if (this.requiresTranspilation_[lang]) {
+        return true;
+      } else {
+        if (goog.inHtmlDocument_() && module == "es6" && !("noModule" in goog.global.document.createElement("script"))) {
+          return true;
+        } else {
+          return false;
+        }
+      }
+    } else {
+      throw new Error("Unknown language mode: " + lang);
+    }
+  };
+  goog.Transpiler.prototype.transpile = function(code, path) {
+    return goog.transpile_(code, path);
+  };
+  goog.transpiler_ = new goog.Transpiler;
+  goog.protectScriptTag_ = function(str) {
+    return str.replace(/<\/(SCRIPT)/ig, "\\x3c/$1");
+  };
+  goog.DebugLoader_ = function() {
+    this.dependencies_ = {};
+    this.idToPath_ = {};
+    this.written_ = {};
+    this.loadingDeps_ = [];
+    this.depsToLoad_ = [];
+    this.paused_ = false;
+    this.factory_ = new goog.DependencyFactory(goog.transpiler_);
+    this.deferredCallbacks_ = {};
+    this.deferredQueue_ = [];
+  };
+  goog.DebugLoader_.prototype.bootstrap = function(namespaces, callback) {
+    var cb = callback;
+    function resolve() {
+      if (cb) {
+        goog.global.setTimeout(cb, 0);
+        cb = null;
+      }
+    }
+    if (!namespaces.length) {
+      resolve();
+      return;
+    }
+    var deps = [];
+    for (var i = 0;i < namespaces.length;i++) {
+      var path = this.getPathFromDeps_(namespaces[i]);
+      if (!path) {
+        throw new Error("Unregonized namespace: " + namespaces[i]);
+      }
+      deps.push(this.dependencies_[path]);
+    }
+    var require = goog.require;
+    var loaded = 0;
+    for (var i = 0;i < namespaces.length;i++) {
+      require(namespaces[i]);
+      deps[i].onLoad(function() {
+        if (++loaded == namespaces.length) {
+          resolve();
+        }
+      });
+    }
+  };
+  goog.DebugLoader_.prototype.loadClosureDeps = function() {
+    var relPath = "deps.js";
+    this.depsToLoad_.push(this.factory_.createDependency(goog.normalizePath_(goog.basePath + relPath), relPath, [], [], {}, false));
+    this.loadDeps_();
+  };
+  goog.DebugLoader_.prototype.requested = function(absPathOrId, opt_force) {
+    var path = this.getPathFromDeps_(absPathOrId);
+    if (path && (opt_force || this.areDepsLoaded_(this.dependencies_[path].requires))) {
+      var callback = this.deferredCallbacks_[path];
+      if (callback) {
+        delete this.deferredCallbacks_[path];
+        callback();
+      }
+    }
+  };
+  goog.DebugLoader_.prototype.setDependencyFactory = function(factory) {
+    this.factory_ = factory;
+  };
+  goog.DebugLoader_.prototype.load_ = function(namespace) {
+    if (!this.getPathFromDeps_(namespace)) {
+      var errorMessage = "goog.require could not find: " + namespace;
+      goog.logToConsole_(errorMessage);
+      throw Error(errorMessage);
+    } else {
+      var loader = this;
+      var deps = [];
+      var visit = function(namespace) {
+        var path = loader.getPathFromDeps_(namespace);
+        if (!path) {
+          throw new Error("Bad dependency path or symbol: " + namespace);
+        }
+        if (loader.written_[path]) {
+          return;
+        }
+        loader.written_[path] = true;
+        var dep = loader.dependencies_[path];
+        for (var i = 0;i < dep.requires.length;i++) {
+          if (!goog.isProvided_(dep.requires[i])) {
+            visit(dep.requires[i]);
+          }
+        }
+        deps.push(dep);
+      };
+      visit(namespace);
+      var wasLoading = !!this.depsToLoad_.length;
+      this.depsToLoad_ = this.depsToLoad_.concat(deps);
+      if (!this.paused_ && !wasLoading) {
+        this.loadDeps_();
+      }
+    }
+  };
+  goog.DebugLoader_.prototype.loadDeps_ = function() {
+    var loader = this;
+    var paused = this.paused_;
+    while (this.depsToLoad_.length && !paused) {
+      (function() {
+        var loadCallDone = false;
+        var dep = loader.depsToLoad_.shift();
+        var loaded = false;
+        loader.loading_(dep);
+        var controller = {pause:function() {
+          if (loadCallDone) {
+            throw new Error("Cannot call pause after the call to load.");
+          } else {
+            paused = true;
+          }
+        }, resume:function() {
+          if (loadCallDone) {
+            loader.resume_();
+          } else {
+            paused = false;
+          }
+        }, loaded:function() {
+          if (loaded) {
+            throw new Error("Double call to loaded.");
+          }
+          loaded = true;
+          loader.loaded_(dep);
+        }, pending:function() {
+          var pending = [];
+          for (var i = 0;i < loader.loadingDeps_.length;i++) {
+            pending.push(loader.loadingDeps_[i]);
+          }
+          return pending;
+        }, setModuleState:function(path, type) {
+          goog.moduleLoaderState_ = {path:path, type:type, moduleName:"", declareLegacyNamespace:false};
+        }, registerEs6ModuleExports:function(path, exports, opt_closureNamespace) {
+          if (opt_closureNamespace) {
+            goog.loadedModules_[opt_closureNamespace] = {exports:exports, type:goog.ModuleType.ES6, moduleId:opt_closureNamespace || ""};
+          }
+        }, registerGoogModuleExports:function(moduleId, exports) {
+          goog.loadedModules_[moduleId] = {exports:exports, type:goog.ModuleType.GOOG, moduleId:moduleId};
+        }, clearModuleState:function() {
+          goog.moduleLoaderState_ = null;
+        }, defer:function(callback) {
+          if (loadCallDone) {
+            throw new Error("Cannot register with defer after the call to load.");
+          }
+          loader.defer_(dep, callback);
+        }, areDepsLoaded:function() {
+          return loader.areDepsLoaded_(dep.requires);
+        }};
+        try {
+          dep.load(controller);
+        } finally {
+          loadCallDone = true;
+        }
+      })();
+    }
+    if (paused) {
+      this.pause_();
+    }
+  };
+  goog.DebugLoader_.prototype.pause_ = function() {
+    this.paused_ = true;
+  };
+  goog.DebugLoader_.prototype.resume_ = function() {
+    if (this.paused_) {
+      this.paused_ = false;
+      this.loadDeps_();
+    }
+  };
+  goog.DebugLoader_.prototype.loading_ = function(dep) {
+    this.loadingDeps_.push(dep);
+  };
+  goog.DebugLoader_.prototype.loaded_ = function(dep) {
+    for (var i = 0;i < this.loadingDeps_.length;i++) {
+      if (this.loadingDeps_[i] == dep) {
+        this.loadingDeps_.splice(i, 1);
+        break;
+      }
+    }
+    for (var i = 0;i < this.deferredQueue_.length;i++) {
+      if (this.deferredQueue_[i] == dep.path) {
+        this.deferredQueue_.splice(i, 1);
+        break;
+      }
+    }
+    if (this.loadingDeps_.length == this.deferredQueue_.length && !this.depsToLoad_.length) {
+      while (this.deferredQueue_.length) {
+        this.requested(this.deferredQueue_.shift(), true);
+      }
+    }
+    dep.loaded();
+  };
+  goog.DebugLoader_.prototype.areDepsLoaded_ = function(pathsOrIds) {
+    for (var i = 0;i < pathsOrIds.length;i++) {
+      var path = this.getPathFromDeps_(pathsOrIds[i]);
+      if (!path || !(path in this.deferredCallbacks_) && !goog.isProvided_(pathsOrIds[i])) {
+        return false;
+      }
+    }
+    return true;
+  };
+  goog.DebugLoader_.prototype.getPathFromDeps_ = function(absPathOrId) {
+    if (absPathOrId in this.idToPath_) {
+      return this.idToPath_[absPathOrId];
+    } else {
+      if (absPathOrId in this.dependencies_) {
+        return absPathOrId;
+      } else {
+        return null;
+      }
+    }
+  };
+  goog.DebugLoader_.prototype.defer_ = function(dependency, callback) {
+    this.deferredCallbacks_[dependency.path] = callback;
+    this.deferredQueue_.push(dependency.path);
+  };
+  goog.LoadController = function() {
+  };
+  goog.LoadController.prototype.pause = function() {
+  };
+  goog.LoadController.prototype.resume = function() {
+  };
+  goog.LoadController.prototype.loaded = function() {
+  };
+  goog.LoadController.prototype.pending = function() {
+  };
+  goog.LoadController.prototype.registerEs6ModuleExports = function(path, exports, opt_closureNamespace) {
+  };
+  goog.LoadController.prototype.setModuleState = function(path, type) {
+  };
+  goog.LoadController.prototype.clearModuleState = function() {
+  };
+  goog.LoadController.prototype.defer = function(callback) {
+  };
+  goog.LoadController.prototype.areDepsLoaded = function() {
+  };
+  goog.Dependency = function(path, relativePath, provides, requires, loadFlags) {
+    this.path = path;
+    this.relativePath = relativePath;
+    this.provides = provides;
+    this.requires = requires;
+    this.loadFlags = loadFlags;
+    this.loaded_ = false;
+    this.loadCallbacks_ = [];
+  };
+  goog.Dependency.prototype.onLoad = function(callback) {
+    if (this.loaded_) {
+      callback();
+    } else {
+      this.loadCallbacks_.push(callback);
+    }
+  };
+  goog.Dependency.prototype.loaded = function() {
+    this.loaded_ = true;
+    var callbacks = this.loadCallbacks_;
+    this.loadCallbacks_ = [];
+    for (var i = 0;i < callbacks.length;i++) {
+      callbacks[i]();
+    }
+  };
+  goog.Dependency.defer_ = false;
+  goog.Dependency.callbackMap_ = {};
+  goog.Dependency.registerCallback_ = function(callback) {
+    var key = Math.random().toString(32);
+    goog.Dependency.callbackMap_[key] = callback;
+    return key;
+  };
+  goog.Dependency.unregisterCallback_ = function(key) {
+    delete goog.Dependency.callbackMap_[key];
+  };
+  goog.Dependency.callback_ = function(key, var_args) {
+    if (key in goog.Dependency.callbackMap_) {
+      var callback = goog.Dependency.callbackMap_[key];
+      var args = [];
+      for (var i = 1;i < arguments.length;i++) {
+        args.push(arguments[i]);
+      }
+      callback.apply(undefined, args);
+    } else {
+      var errorMessage = "Callback key " + key + " does not exist (was base.js loaded more than once?).";
+      throw Error(errorMessage);
+    }
+  };
+  goog.Dependency.prototype.load = function(controller) {
+    if (goog.global.CLOSURE_IMPORT_SCRIPT) {
+      if (goog.global.CLOSURE_IMPORT_SCRIPT(this.path)) {
+        controller.loaded();
+      } else {
+        controller.pause();
+      }
+      return;
+    }
+    if (!goog.inHtmlDocument_()) {
+      goog.logToConsole_("Cannot use default debug loader outside of HTML documents.");
+      if (this.relativePath == "deps.js") {
+        goog.logToConsole_("Consider setting CLOSURE_IMPORT_SCRIPT before loading base.js, " + "or seting CLOSURE_NO_DEPS to true.");
+        controller.loaded();
+      } else {
+        controller.pause();
+      }
+      return;
+    }
+    var doc = goog.global.document;
+    if (doc.readyState == "complete" && !goog.ENABLE_CHROME_APP_SAFE_SCRIPT_LOADING) {
+      var isDeps = /\bdeps.js$/.test(this.path);
+      if (isDeps) {
+        controller.loaded();
+        return;
+      } else {
+        throw Error('Cannot write "' + this.path + '" after document load');
+      }
+    }
+    if (!goog.ENABLE_CHROME_APP_SAFE_SCRIPT_LOADING && goog.isDocumentLoading_()) {
+      var key = goog.Dependency.registerCallback_(function(script) {
+        if (!goog.DebugLoader_.IS_OLD_IE_ || script.readyState == "complete") {
+          goog.Dependency.unregisterCallback_(key);
+          controller.loaded();
+        }
+      });
+      var nonceAttr = !goog.DebugLoader_.IS_OLD_IE_ && goog.getScriptNonce() ? ' nonce="' + goog.getScriptNonce() + '"' : "";
+      var event = goog.DebugLoader_.IS_OLD_IE_ ? "onreadystatechange" : "onload";
+      var defer = goog.Dependency.defer_ ? "defer" : "";
+      doc.write('<script src="' + this.path + '" ' + event + "=\"goog.Dependency.callback_('" + key + '\', this)" type="text/javascript" ' + defer + nonceAttr + "><" + "/script>");
+    } else {
+      var scriptEl = (doc.createElement("script"));
+      scriptEl.defer = goog.Dependency.defer_;
+      scriptEl.async = false;
+      scriptEl.type = "text/javascript";
+      var nonce = goog.getScriptNonce();
+      if (nonce) {
+        scriptEl.setAttribute("nonce", nonce);
+      }
+      if (goog.DebugLoader_.IS_OLD_IE_) {
+        controller.pause();
+        scriptEl.onreadystatechange = function() {
+          if (scriptEl.readyState == "loaded" || scriptEl.readyState == "complete") {
+            controller.loaded();
+            controller.resume();
+          }
+        };
+      } else {
+        scriptEl.onload = function() {
+          scriptEl.onload = null;
+          controller.loaded();
+        };
+      }
+      scriptEl.src = this.path;
+      doc.head.appendChild(scriptEl);
+    }
+  };
+  goog.Es6ModuleDependency = function(path, relativePath, provides, requires, loadFlags) {
+    goog.Es6ModuleDependency.base(this, "constructor", path, relativePath, provides, requires, loadFlags);
+  };
+  goog.inherits(goog.Es6ModuleDependency, goog.Dependency);
+  goog.Es6ModuleDependency.prototype.load = function(controller) {
+    if (goog.global.CLOSURE_IMPORT_SCRIPT) {
+      if (goog.global.CLOSURE_IMPORT_SCRIPT(this.path)) {
+        controller.loaded();
+      } else {
+        controller.pause();
+      }
+      return;
+    }
+    if (!goog.inHtmlDocument_()) {
+      goog.logToConsole_("Cannot use default debug loader outside of HTML documents.");
+      controller.pause();
+      return;
+    }
+    var doc = goog.global.document;
+    var dep = this;
+    function write(src, contents) {
+      if (contents) {
+        doc.write('<script type="module" crossorigin>' + contents + "</" + "script>");
+      } else {
+        doc.write('<script type="module" crossorigin src="' + src + '"></' + "script>");
+      }
+    }
+    function append(src, contents) {
+      var scriptEl = (doc.createElement("script"));
+      scriptEl.defer = true;
+      scriptEl.async = false;
+      scriptEl.type = "module";
+      scriptEl.setAttribute("crossorigin", true);
+      var nonce = goog.getScriptNonce();
+      if (nonce) {
+        scriptEl.setAttribute("nonce", nonce);
+      }
+      if (contents) {
+        scriptEl.textContent = contents;
+      } else {
+        scriptEl.src = src;
+      }
+      doc.head.appendChild(scriptEl);
+    }
+    var create;
+    if (goog.isDocumentLoading_()) {
+      create = write;
+      goog.Dependency.defer_ = true;
+    } else {
+      create = append;
+    }
+    var beforeKey = goog.Dependency.registerCallback_(function() {
+      goog.Dependency.unregisterCallback_(beforeKey);
+      controller.setModuleState(dep.path, goog.ModuleType.ES6);
+    });
+    create(undefined, 'goog.Dependency.callback_("' + beforeKey + '")');
+    create(this.path, undefined);
+    var registerKey = goog.Dependency.registerCallback_(function(exports) {
+      goog.Dependency.unregisterCallback_(registerKey);
+      controller.registerEs6ModuleExports(dep.path, exports, goog.moduleLoaderState_.moduleName);
+    });
+    create(undefined, 'import * as m from "' + this.path + '"; goog.Dependency.callback_("' + registerKey + '", m)');
+    var afterKey = goog.Dependency.registerCallback_(function() {
+      goog.Dependency.unregisterCallback_(afterKey);
+      controller.clearModuleState();
+      controller.loaded();
+    });
+    create(undefined, 'goog.Dependency.callback_("' + afterKey + '")');
+  };
+  goog.TransformedDependency = function(path, relativePath, provides, requires, loadFlags) {
+    goog.TransformedDependency.base(this, "constructor", path, relativePath, provides, requires, loadFlags);
+    this.contents_ = null;
+  };
+  goog.inherits(goog.TransformedDependency, goog.Dependency);
+  goog.TransformedDependency.prototype.load = function(controller) {
+    var dep = this;
+    function fetch() {
+      dep.contents_ = goog.loadFileSync_(dep.path);
+      if (dep.contents_) {
+        dep.contents_ = dep.transform(dep.contents_);
+        if (dep.contents_) {
+          dep.contents_ += "\n//# sourceURL=" + dep.path;
+        }
+      }
+    }
+    if (goog.global.CLOSURE_IMPORT_SCRIPT) {
+      fetch();
+      if (this.contents_ && goog.global.CLOSURE_IMPORT_SCRIPT("", this.contents_)) {
+        this.contents_ = null;
+        controller.loaded();
+      } else {
+        controller.pause();
+      }
+      return;
+    }
+    var isEs6 = this.loadFlags["module"] == goog.ModuleType.ES6;
+    function load() {
+      fetch();
+      if (!dep.contents_) {
+        return;
+      }
+      if (isEs6) {
+        controller.setModuleState(dep.path, goog.ModuleType.ES6);
+      }
+      var namespace;
+      try {
+        var contents = dep.contents_;
+        dep.contents_ = null;
+        goog.globalEval(contents);
+        if (isEs6) {
+          namespace = goog.moduleLoaderState_.moduleName;
+        }
+      } finally {
+        if (isEs6) {
+          controller.clearModuleState();
+        }
+      }
+      if (isEs6) {
+        goog.global["$jscomp"]["require"]["ensure"]([dep.path], function() {
+          controller.registerEs6ModuleExports(dep.path, goog.global["$jscomp"]["require"](dep.path), namespace);
+        });
+      }
+      controller.loaded();
+    }
+    function fetchInOwnScriptThenLoad() {
+      var doc = goog.global.document;
+      var key = goog.Dependency.registerCallback_(function() {
+        goog.Dependency.unregisterCallback_(key);
+        load();
+      });
+      doc.write('<script type="text/javascript">' + goog.protectScriptTag_('goog.Dependency.callback_("' + key + '");') + "</" + "script>");
+    }
+    var anythingElsePending = controller.pending().length > 1;
+    var useOldIeWorkAround = anythingElsePending && goog.DebugLoader_.IS_OLD_IE_;
+    var needsAsyncLoading = goog.Dependency.defer_ && (anythingElsePending || goog.isDocumentLoading_());
+    if (useOldIeWorkAround || needsAsyncLoading) {
+      controller.defer(function() {
+        load();
+      });
+      return;
+    }
+    if (isEs6 && goog.inHtmlDocument_() && goog.isDocumentLoading_()) {
+      goog.Dependency.defer_ = true;
+      var doc = goog.global.document;
+      controller.pause();
+      var oldCallback = doc.onreadystatechange;
+      doc.onreadystatechange = function() {
+        if (doc.attachEvent ? doc.readyState == "complete" : doc.readyState == "interactive") {
+          doc.onreadystatechange = oldCallback;
+          load();
+          controller.resume();
+        }
+        if (goog.isFunction(oldCallback)) {
+          oldCallback.apply(undefined, arguments);
+        }
+      };
+    } else {
+      if (goog.DebugLoader_.IS_OLD_IE_ || !goog.inHtmlDocument_() || !goog.isDocumentLoading_()) {
+        load();
+      } else {
+        fetchInOwnScriptThenLoad();
+      }
+    }
+  };
+  goog.TransformedDependency.prototype.transform = function(contents) {
+  };
+  goog.TranspiledDependency = function(path, relativePath, provides, requires, loadFlags, transpiler) {
+    goog.TranspiledDependency.base(this, "constructor", path, relativePath, provides, requires, loadFlags);
+    this.transpiler = transpiler;
+  };
+  goog.inherits(goog.TranspiledDependency, goog.TransformedDependency);
+  goog.TranspiledDependency.prototype.transform = function(contents) {
+    return this.transpiler.transpile(contents, this.path);
+  };
+  goog.GoogModuleDependency = function(path, relativePath, provides, requires, loadFlags, needsTranspile, transpiler) {
+    goog.GoogModuleDependency.base(this, "constructor", path, relativePath, provides, requires, loadFlags);
+    this.needsTranspile_ = needsTranspile;
+    this.transpiler_ = transpiler;
+  };
+  goog.inherits(goog.GoogModuleDependency, goog.TransformedDependency);
+  goog.GoogModuleDependency.prototype.transform = function(contents) {
+    if (this.needsTranspile_) {
+      contents = this.transpiler_.transpile(contents, this.path);
+    }
+    if (!goog.LOAD_MODULE_USING_EVAL || !goog.isDef(goog.global.JSON)) {
+      return "" + "goog.loadModule(function(exports) {" + '"use strict";' + contents + "\n" + ";return exports" + '}, "' + this.path + '");' + "\n//# sourceURL=" + this.path + "\n";
+    } else {
+      return "" + "goog.loadModule(" + goog.global.JSON.stringify(contents + "\n//# sourceURL=" + this.path + "\n") + ', "' + this.path + '");';
+    }
+  };
+  goog.DebugLoader_.IS_OLD_IE_ = !!(!goog.global.atob && goog.global.document && goog.global.document.all);
+  goog.DebugLoader_.prototype.addDependency = function(relPath, provides, requires, opt_loadFlags) {
+    provides = provides || [];
+    relPath = relPath.replace(/\\/g, "/");
+    var path = goog.normalizePath_(goog.basePath + relPath);
+    if (!opt_loadFlags || typeof opt_loadFlags === "boolean") {
+      opt_loadFlags = opt_loadFlags ? {"module":goog.ModuleType.GOOG} : {};
+    }
+    var dep = this.factory_.createDependency(path, relPath, provides, requires, opt_loadFlags, goog.transpiler_.needsTranspile(opt_loadFlags["lang"] || "es3", opt_loadFlags["module"]));
+    this.dependencies_[path] = dep;
+    for (var i = 0;i < provides.length;i++) {
+      this.idToPath_[provides[i]] = path;
+    }
+    this.idToPath_[relPath] = path;
+  };
+  goog.DependencyFactory = function(transpiler) {
+    this.transpiler = transpiler;
+  };
+  goog.DependencyFactory.prototype.createDependency = function(path, relativePath, provides, requires, loadFlags, needsTranspile) {
+    if (loadFlags["module"] == goog.ModuleType.GOOG) {
+      return new goog.GoogModuleDependency(path, relativePath, provides, requires, loadFlags, needsTranspile, this.transpiler);
+    } else {
+      if (needsTranspile) {
+        return new goog.TranspiledDependency(path, relativePath, provides, requires, loadFlags, this.transpiler);
+      } else {
+        if (loadFlags["module"] == goog.ModuleType.ES6) {
+          return new goog.Es6ModuleDependency(path, relativePath, provides, requires, loadFlags);
+        } else {
+          return new goog.Dependency(path, relativePath, provides, requires, loadFlags);
+        }
+      }
+    }
+  };
+  goog.debugLoader_ = new goog.DebugLoader_;
+  goog.loadClosureDeps = function() {
+    goog.debugLoader_.loadClosureDeps();
+  };
+  goog.setDependencyFactory = function(factory) {
+    goog.debugLoader_.setDependencyFactory(factory);
+  };
+  if (!goog.global.CLOSURE_NO_DEPS) {
+    goog.debugLoader_.loadClosureDeps();
+  }
+  goog.bootstrap = function(namespaces, callback) {
+    goog.debugLoader_.bootstrap(namespaces, callback);
+  };
+}
+;goog.provide("goog.debug.Error");
+goog.debug.Error = function(opt_msg) {
+  if (Error.captureStackTrace) {
+    Error.captureStackTrace(this, goog.debug.Error);
+  } else {
+    var stack = (new Error).stack;
+    if (stack) {
+      this.stack = stack;
+    }
+  }
+  if (opt_msg) {
+    this.message = String(opt_msg);
+  }
+  this.reportErrorToServer = true;
+};
+goog.inherits(goog.debug.Error, Error);
+goog.debug.Error.prototype.name = "CustomError";
+goog.provide("goog.dom.NodeType");
+goog.dom.NodeType = {ELEMENT:1, ATTRIBUTE:2, TEXT:3, CDATA_SECTION:4, ENTITY_REFERENCE:5, ENTITY:6, PROCESSING_INSTRUCTION:7, COMMENT:8, DOCUMENT:9, DOCUMENT_TYPE:10, DOCUMENT_FRAGMENT:11, NOTATION:12};
+goog.provide("goog.asserts");
+goog.provide("goog.asserts.AssertionError");
+goog.require("goog.debug.Error");
+goog.require("goog.dom.NodeType");
+goog.define("goog.asserts.ENABLE_ASSERTS", goog.DEBUG);
+goog.asserts.AssertionError = function(messagePattern, messageArgs) {
+  goog.debug.Error.call(this, goog.asserts.subs_(messagePattern, messageArgs));
+  this.messagePattern = messagePattern;
+};
+goog.inherits(goog.asserts.AssertionError, goog.debug.Error);
+goog.asserts.AssertionError.prototype.name = "AssertionError";
+goog.asserts.DEFAULT_ERROR_HANDLER = function(e) {
+  throw e;
+};
+goog.asserts.errorHandler_ = goog.asserts.DEFAULT_ERROR_HANDLER;
+goog.asserts.subs_ = function(pattern, subs) {
+  var splitParts = pattern.split("%s");
+  var returnString = "";
+  var subLast = splitParts.length - 1;
+  for (var i = 0;i < subLast;i++) {
+    var sub = i < subs.length ? subs[i] : "%s";
+    returnString += splitParts[i] + sub;
+  }
+  return returnString + splitParts[subLast];
+};
+goog.asserts.doAssertFailure_ = function(defaultMessage, defaultArgs, givenMessage, givenArgs) {
+  var message = "Assertion failed";
+  if (givenMessage) {
+    message += ": " + givenMessage;
+    var args = givenArgs;
+  } else {
+    if (defaultMessage) {
+      message += ": " + defaultMessage;
+      args = defaultArgs;
+    }
+  }
+  var e = new goog.asserts.AssertionError("" + message, args || []);
+  goog.asserts.errorHandler_(e);
+};
+goog.asserts.setErrorHandler = function(errorHandler) {
+  if (goog.asserts.ENABLE_ASSERTS) {
+    goog.asserts.errorHandler_ = errorHandler;
+  }
+};
+goog.asserts.assert = function(condition, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !condition) {
+    goog.asserts.doAssertFailure_("", null, opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return condition;
+};
+goog.asserts.fail = function(opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS) {
+    goog.asserts.errorHandler_(new goog.asserts.AssertionError("Failure" + (opt_message ? ": " + opt_message : ""), Array.prototype.slice.call(arguments, 1)));
+  }
+};
+goog.asserts.assertNumber = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isNumber(value)) {
+    goog.asserts.doAssertFailure_("Expected number but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertString = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isString(value)) {
+    goog.asserts.doAssertFailure_("Expected string but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertFunction = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isFunction(value)) {
+    goog.asserts.doAssertFailure_("Expected function but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertObject = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isObject(value)) {
+    goog.asserts.doAssertFailure_("Expected object but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertArray = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isArray(value)) {
+    goog.asserts.doAssertFailure_("Expected array but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertBoolean = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !goog.isBoolean(value)) {
+    goog.asserts.doAssertFailure_("Expected boolean but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertElement = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && (!goog.isObject(value) || value.nodeType != goog.dom.NodeType.ELEMENT)) {
+    goog.asserts.doAssertFailure_("Expected Element but got %s: %s.", [goog.typeOf(value), value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertInstanceof = function(value, type, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && !(value instanceof type)) {
+    goog.asserts.doAssertFailure_("Expected instanceof %s but got %s.", [goog.asserts.getType_(type), goog.asserts.getType_(value)], opt_message, Array.prototype.slice.call(arguments, 3));
+  }
+  return value;
+};
+goog.asserts.assertFinite = function(value, opt_message, var_args) {
+  if (goog.asserts.ENABLE_ASSERTS && (typeof value != "number" || !isFinite(value))) {
+    goog.asserts.doAssertFailure_("Expected %s to be a finite number but it is not.", [value], opt_message, Array.prototype.slice.call(arguments, 2));
+  }
+  return (value);
+};
+goog.asserts.assertObjectPrototypeIsIntact = function() {
+  for (var key in Object.prototype) {
+    goog.asserts.fail(key + " should not be enumerable in Object.prototype.");
+  }
+};
+goog.asserts.getType_ = function(value) {
+  if (value instanceof Function) {
+    return value.displayName || value.name || "unknown type name";
+  } else {
+    if (value instanceof Object) {
+      return (value.constructor.displayName) || value.constructor.name || Object.prototype.toString.call(value);
+    } else {
+      return value === null ? "null" : typeof value;
+    }
+  }
+};
+goog.provide("goog.array");
+goog.require("goog.asserts");
+goog.define("goog.NATIVE_ARRAY_PROTOTYPES", goog.TRUSTED_SITE);
+goog.define("goog.array.ASSUME_NATIVE_FUNCTIONS", false);
+goog.array.peek = function(array) {
+  return array[array.length - 1];
+};
+goog.array.last = goog.array.peek;
+goog.array.indexOf = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.indexOf) ? function(arr, obj, opt_fromIndex) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.indexOf.call(arr, obj, opt_fromIndex);
+} : function(arr, obj, opt_fromIndex) {
+  var fromIndex = opt_fromIndex == null ? 0 : opt_fromIndex < 0 ? Math.max(0, arr.length + opt_fromIndex) : opt_fromIndex;
+  if (goog.isString(arr)) {
+    if (!goog.isString(obj) || obj.length != 1) {
+      return -1;
+    }
+    return arr.indexOf(obj, fromIndex);
+  }
+  for (var i = fromIndex;i < arr.length;i++) {
+    if (i in arr && arr[i] === obj) {
+      return i;
+    }
+  }
+  return -1;
+};
+goog.array.lastIndexOf = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.lastIndexOf) ? function(arr, obj, opt_fromIndex) {
+  goog.asserts.assert(arr.length != null);
+  var fromIndex = opt_fromIndex == null ? arr.length - 1 : opt_fromIndex;
+  return Array.prototype.lastIndexOf.call(arr, obj, fromIndex);
+} : function(arr, obj, opt_fromIndex) {
+  var fromIndex = opt_fromIndex == null ? arr.length - 1 : opt_fromIndex;
+  if (fromIndex < 0) {
+    fromIndex = Math.max(0, arr.length + fromIndex);
+  }
+  if (goog.isString(arr)) {
+    if (!goog.isString(obj) || obj.length != 1) {
+      return -1;
+    }
+    return arr.lastIndexOf(obj, fromIndex);
+  }
+  for (var i = fromIndex;i >= 0;i--) {
+    if (i in arr && arr[i] === obj) {
+      return i;
+    }
+  }
+  return -1;
+};
+goog.array.forEach = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.forEach) ? function(arr, f, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  Array.prototype.forEach.call(arr, f, opt_obj);
+} : function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2) {
+      f.call((opt_obj), arr2[i], i, arr);
+    }
+  }
+};
+goog.array.forEachRight = function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = l - 1;i >= 0;--i) {
+    if (i in arr2) {
+      f.call((opt_obj), arr2[i], i, arr);
+    }
+  }
+};
+goog.array.filter = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.filter) ? function(arr, f, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.filter.call(arr, f, opt_obj);
+} : function(arr, f, opt_obj) {
+  var l = arr.length;
+  var res = [];
+  var resLength = 0;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2) {
+      var val = arr2[i];
+      if (f.call((opt_obj), val, i, arr)) {
+        res[resLength++] = val;
+      }
+    }
+  }
+  return res;
+};
+goog.array.map = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.map) ? function(arr, f, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.map.call(arr, f, opt_obj);
+} : function(arr, f, opt_obj) {
+  var l = arr.length;
+  var res = new Array(l);
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2) {
+      res[i] = f.call((opt_obj), arr2[i], i, arr);
+    }
+  }
+  return res;
+};
+goog.array.reduce = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.reduce) ? function(arr, f, val, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  if (opt_obj) {
+    f = goog.bind(f, opt_obj);
+  }
+  return Array.prototype.reduce.call(arr, f, val);
+} : function(arr, f, val, opt_obj) {
+  var rval = val;
+  goog.array.forEach(arr, function(val, index) {
+    rval = f.call((opt_obj), rval, val, index, arr);
+  });
+  return rval;
+};
+goog.array.reduceRight = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.reduceRight) ? function(arr, f, val, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  goog.asserts.assert(f != null);
+  if (opt_obj) {
+    f = goog.bind(f, opt_obj);
+  }
+  return Array.prototype.reduceRight.call(arr, f, val);
+} : function(arr, f, val, opt_obj) {
+  var rval = val;
+  goog.array.forEachRight(arr, function(val, index) {
+    rval = f.call((opt_obj), rval, val, index, arr);
+  });
+  return rval;
+};
+goog.array.some = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.some) ? function(arr, f, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.some.call(arr, f, opt_obj);
+} : function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2 && f.call((opt_obj), arr2[i], i, arr)) {
+      return true;
+    }
+  }
+  return false;
+};
+goog.array.every = goog.NATIVE_ARRAY_PROTOTYPES && (goog.array.ASSUME_NATIVE_FUNCTIONS || Array.prototype.every) ? function(arr, f, opt_obj) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.every.call(arr, f, opt_obj);
+} : function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2 && !f.call((opt_obj), arr2[i], i, arr)) {
+      return false;
+    }
+  }
+  return true;
+};
+goog.array.count = function(arr, f, opt_obj) {
+  var count = 0;
+  goog.array.forEach(arr, function(element, index, arr) {
+    if (f.call((opt_obj), element, index, arr)) {
+      ++count;
+    }
+  }, opt_obj);
+  return count;
+};
+goog.array.find = function(arr, f, opt_obj) {
+  var i = goog.array.findIndex(arr, f, opt_obj);
+  return i < 0 ? null : goog.isString(arr) ? arr.charAt(i) : arr[i];
+};
+goog.array.findIndex = function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = 0;i < l;i++) {
+    if (i in arr2 && f.call((opt_obj), arr2[i], i, arr)) {
+      return i;
+    }
+  }
+  return -1;
+};
+goog.array.findRight = function(arr, f, opt_obj) {
+  var i = goog.array.findIndexRight(arr, f, opt_obj);
+  return i < 0 ? null : goog.isString(arr) ? arr.charAt(i) : arr[i];
+};
+goog.array.findIndexRight = function(arr, f, opt_obj) {
+  var l = arr.length;
+  var arr2 = goog.isString(arr) ? arr.split("") : arr;
+  for (var i = l - 1;i >= 0;i--) {
+    if (i in arr2 && f.call((opt_obj), arr2[i], i, arr)) {
+      return i;
+    }
+  }
+  return -1;
+};
+goog.array.contains = function(arr, obj) {
+  return goog.array.indexOf(arr, obj) >= 0;
+};
+goog.array.isEmpty = function(arr) {
+  return arr.length == 0;
+};
+goog.array.clear = function(arr) {
+  if (!goog.isArray(arr)) {
+    for (var i = arr.length - 1;i >= 0;i--) {
+      delete arr[i];
+    }
+  }
+  arr.length = 0;
+};
+goog.array.insert = function(arr, obj) {
+  if (!goog.array.contains(arr, obj)) {
+    arr.push(obj);
+  }
+};
+goog.array.insertAt = function(arr, obj, opt_i) {
+  goog.array.splice(arr, opt_i, 0, obj);
+};
+goog.array.insertArrayAt = function(arr, elementsToAdd, opt_i) {
+  goog.partial(goog.array.splice, arr, opt_i, 0).apply(null, elementsToAdd);
+};
+goog.array.insertBefore = function(arr, obj, opt_obj2) {
+  var i;
+  if (arguments.length == 2 || (i = goog.array.indexOf(arr, opt_obj2)) < 0) {
+    arr.push(obj);
+  } else {
+    goog.array.insertAt(arr, obj, i);
+  }
+};
+goog.array.remove = function(arr, obj) {
+  var i = goog.array.indexOf(arr, obj);
+  var rv;
+  if (rv = i >= 0) {
+    goog.array.removeAt(arr, i);
+  }
+  return rv;
+};
+goog.array.removeLast = function(arr, obj) {
+  var i = goog.array.lastIndexOf(arr, obj);
+  if (i >= 0) {
+    goog.array.removeAt(arr, i);
+    return true;
+  }
+  return false;
+};
+goog.array.removeAt = function(arr, i) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.splice.call(arr, i, 1).length == 1;
+};
+goog.array.removeIf = function(arr, f, opt_obj) {
+  var i = goog.array.findIndex(arr, f, opt_obj);
+  if (i >= 0) {
+    goog.array.removeAt(arr, i);
+    return true;
+  }
+  return false;
+};
+goog.array.removeAllIf = function(arr, f, opt_obj) {
+  var removedCount = 0;
+  goog.array.forEachRight(arr, function(val, index) {
+    if (f.call((opt_obj), val, index, arr)) {
+      if (goog.array.removeAt(arr, index)) {
+        removedCount++;
+      }
+    }
+  });
+  return removedCount;
+};
+goog.array.concat = function(var_args) {
+  return Array.prototype.concat.apply([], arguments);
+};
+goog.array.join = function(var_args) {
+  return Array.prototype.concat.apply([], arguments);
+};
+goog.array.toArray = function(object) {
+  var length = object.length;
+  if (length > 0) {
+    var rv = new Array(length);
+    for (var i = 0;i < length;i++) {
+      rv[i] = object[i];
+    }
+    return rv;
+  }
+  return [];
+};
+goog.array.clone = goog.array.toArray;
+goog.array.extend = function(arr1, var_args) {
+  for (var i = 1;i < arguments.length;i++) {
+    var arr2 = arguments[i];
+    if (goog.isArrayLike(arr2)) {
+      var len1 = arr1.length || 0;
+      var len2 = arr2.length || 0;
+      arr1.length = len1 + len2;
+      for (var j = 0;j < len2;j++) {
+        arr1[len1 + j] = arr2[j];
+      }
+    } else {
+      arr1.push(arr2);
+    }
+  }
+};
+goog.array.splice = function(arr, index, howMany, var_args) {
+  goog.asserts.assert(arr.length != null);
+  return Array.prototype.splice.apply(arr, goog.array.slice(arguments, 1));
+};
+goog.array.slice = function(arr, start, opt_end) {
+  goog.asserts.assert(arr.length != null);
+  if (arguments.length <= 2) {
+    return Array.prototype.slice.call(arr, start);
+  } else {
+    return Array.prototype.slice.call(arr, start, opt_end);
+  }
+};
+goog.array.removeDuplicates = function(arr, opt_rv, opt_hashFn) {
+  var returnArray = opt_rv || arr;
+  var defaultHashFn = function(item) {
+    return goog.isObject(item) ? "o" + goog.getUid(item) : (typeof item).charAt(0) + item;
+  };
+  var hashFn = opt_hashFn || defaultHashFn;
+  var seen = {}, cursorInsert = 0, cursorRead = 0;
+  while (cursorRead < arr.length) {
+    var current = arr[cursorRead++];
+    var key = hashFn(current);
+    if (!Object.prototype.hasOwnProperty.call(seen, key)) {
+      seen[key] = true;
+      returnArray[cursorInsert++] = current;
+    }
+  }
+  returnArray.length = cursorInsert;
+};
+goog.array.binarySearch = function(arr, target, opt_compareFn) {
+  return goog.array.binarySearch_(arr, opt_compareFn || goog.array.defaultCompare, false, target);
+};
+goog.array.binarySelect = function(arr, evaluator, opt_obj) {
+  return goog.array.binarySearch_(arr, evaluator, true, undefined, opt_obj);
+};
+goog.array.binarySearch_ = function(arr, compareFn, isEvaluator, opt_target, opt_selfObj) {
+  var left = 0;
+  var right = arr.length;
+  var found;
+  while (left < right) {
+    var middle = left + right >> 1;
+    var compareResult;
+    if (isEvaluator) {
+      compareResult = compareFn.call(opt_selfObj, arr[middle], middle, arr);
+    } else {
+      compareResult = (compareFn)(opt_target, arr[middle]);
+    }
+    if (compareResult > 0) {
+      left = middle + 1;
+    } else {
+      right = middle;
+      found = !compareResult;
+    }
+  }
+  return found ? left : ~left;
+};
+goog.array.sort = function(arr, opt_compareFn) {
+  arr.sort(opt_compareFn || goog.array.defaultCompare);
+};
+goog.array.stableSort = function(arr, opt_compareFn) {
+  var compArr = new Array(arr.length);
+  for (var i = 0;i < arr.length;i++) {
+    compArr[i] = {index:i, value:arr[i]};
+  }
+  var valueCompareFn = opt_compareFn || goog.array.defaultCompare;
+  function stableCompareFn(obj1, obj2) {
+    return valueCompareFn(obj1.value, obj2.value) || obj1.index - obj2.index;
+  }
+  goog.array.sort(compArr, stableCompareFn);
+  for (var i = 0;i < arr.length;i++) {
+    arr[i] = compArr[i].value;
+  }
+};
+goog.array.sortByKey = function(arr, keyFn, opt_compareFn) {
+  var keyCompareFn = opt_compareFn || goog.array.defaultCompare;
+  goog.array.sort(arr, function(a, b) {
+    return keyCompareFn(keyFn(a), keyFn(b));
+  });
+};
+goog.array.sortObjectsByKey = function(arr, key, opt_compareFn) {
+  goog.array.sortByKey(arr, function(obj) {
+    return obj[key];
+  }, opt_compareFn);
+};
+goog.array.isSorted = function(arr, opt_compareFn, opt_strict) {
+  var compare = opt_compareFn || goog.array.defaultCompare;
+  for (var i = 1;i < arr.length;i++) {
+    var compareResult = compare(arr[i - 1], arr[i]);
+    if (compareResult > 0 || compareResult == 0 && opt_strict) {
+      return false;
+    }
+  }
+  return true;
+};
+goog.array.equals = function(arr1, arr2, opt_equalsFn) {
+  if (!goog.isArrayLike(arr1) || !goog.isArrayLike(arr2) || arr1.length != arr2.length) {
+    return false;
+  }
+  var l = arr1.length;
+  var equalsFn = opt_equalsFn || goog.array.defaultCompareEquality;
+  for (var i = 0;i < l;i++) {
+    if (!equalsFn(arr1[i], arr2[i])) {
+      return false;
+    }
+  }
+  return true;
+};
+goog.array.compare3 = function(arr1, arr2, opt_compareFn) {
+  var compare = opt_compareFn || goog.array.defaultCompare;
+  var l = Math.min(arr1.length, arr2.length);
+  for (var i = 0;i < l;i++) {
+    var result = compare(arr1[i], arr2[i]);
+    if (result != 0) {
+      return result;
+    }
+  }
+  return goog.array.defaultCompare(arr1.length, arr2.length);
+};
+goog.array.defaultCompare = function(a, b) {
+  return a > b ? 1 : a < b ? -1 : 0;
+};
+goog.array.inverseDefaultCompare = function(a, b) {
+  return -goog.array.defaultCompare(a, b);
+};
+goog.array.defaultCompareEquality = function(a, b) {
+  return a === b;
+};
+goog.array.binaryInsert = function(array, value, opt_compareFn) {
+  var index = goog.array.binarySearch(array, value, opt_compareFn);
+  if (index < 0) {
+    goog.array.insertAt(array, value, -(index + 1));
+    return true;
+  }
+  return false;
+};
+goog.array.binaryRemove = function(array, value, opt_compareFn) {
+  var index = goog.array.binarySearch(array, value, opt_compareFn);
+  return index >= 0 ? goog.array.removeAt(array, index) : false;
+};
+goog.array.bucket = function(array, sorter, opt_obj) {
+  var buckets = {};
+  for (var i = 0;i < array.length;i++) {
+    var value = array[i];
+    var key = sorter.call((opt_obj), value, i, array);
+    if (goog.isDef(key)) {
+      var bucket = buckets[key] || (buckets[key] = []);
+      bucket.push(value);
+    }
+  }
+  return buckets;
+};
+goog.array.toObject = function(arr, keyFunc, opt_obj) {
+  var ret = {};
+  goog.array.forEach(arr, function(element, index) {
+    ret[keyFunc.call((opt_obj), element, index, arr)] = element;
+  });
+  return ret;
+};
+goog.array.range = function(startOrEnd, opt_end, opt_step) {
+  var array = [];
+  var start = 0;
+  var end = startOrEnd;
+  var step = opt_step || 1;
+  if (opt_end !== undefined) {
+    start = startOrEnd;
+    end = opt_end;
+  }
+  if (step * (end - start) < 0) {
+    return [];
+  }
+  if (step > 0) {
+    for (var i = start;i < end;i += step) {
+      array.push(i);
+    }
+  } else {
+    for (var i = start;i > end;i += step) {
+      array.push(i);
+    }
+  }
+  return array;
+};
+goog.array.repeat = function(value, n) {
+  var array = [];
+  for (var i = 0;i < n;i++) {
+    array[i] = value;
+  }
+  return array;
+};
+goog.array.flatten = function(var_args) {
+  var CHUNK_SIZE = 8192;
+  var result = [];
+  for (var i = 0;i < arguments.length;i++) {
+    var element = arguments[i];
+    if (goog.isArray(element)) {
+      for (var c = 0;c < element.length;c += CHUNK_SIZE) {
+        var chunk = goog.array.slice(element, c, c + CHUNK_SIZE);
+        var recurseResult = goog.array.flatten.apply(null, chunk);
+        for (var r = 0;r < recurseResult.length;r++) {
+          result.push(recurseResult[r]);
+        }
+      }
+    } else {
+      result.push(element);
+    }
+  }
+  return result;
+};
+goog.array.rotate = function(array, n) {
+  goog.asserts.assert(array.length != null);
+  if (array.length) {
+    n %= array.length;
+    if (n > 0) {
+      Array.prototype.unshift.apply(array, array.splice(-n, n));
+    } else {
+      if (n < 0) {
+        Array.prototype.push.apply(array, array.splice(0, -n));
+      }
+    }
+  }
+  return array;
+};
+goog.array.moveItem = function(arr, fromIndex, toIndex) {
+  goog.asserts.assert(fromIndex >= 0 && fromIndex < arr.length);
+  goog.asserts.assert(toIndex >= 0 && toIndex < arr.length);
+  var removedItems = Array.prototype.splice.call(arr, fromIndex, 1);
+  Array.prototype.splice.call(arr, toIndex, 0, removedItems[0]);
+};
+goog.array.zip = function(var_args) {
+  if (!arguments.length) {
+    return [];
+  }
+  var result = [];
+  var minLen = arguments[0].length;
+  for (var i = 1;i < arguments.length;i++) {
+    if (arguments[i].length < minLen) {
+      minLen = arguments[i].length;
+    }
+  }
+  for (var i = 0;i < minLen;i++) {
+    var value = [];
+    for (var j = 0;j < arguments.length;j++) {
+      value.push(arguments[j][i]);
+    }
+    result.push(value);
+  }
+  return result;
+};
+goog.array.shuffle = function(arr, opt_randFn) {
+  var randFn = opt_randFn || Math.random;
+  for (var i = arr.length - 1;i > 0;i--) {
+    var j = Math.floor(randFn() * (i + 1));
+    var tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+};
+goog.array.copyByIndex = function(arr, index_arr) {
+  var result = [];
+  goog.array.forEach(index_arr, function(index) {
+    result.push(arr[index]);
+  });
+  return result;
+};
+goog.array.concatMap = function(arr, f, opt_obj) {
+  return goog.array.concat.apply([], goog.array.map(arr, f, opt_obj));
+};
+goog.provide("goog.string");
+goog.provide("goog.string.Unicode");
+goog.define("goog.string.DETECT_DOUBLE_ESCAPING", false);
+goog.define("goog.string.FORCE_NON_DOM_HTML_UNESCAPING", false);
+goog.string.Unicode = {NBSP:"\u00a0"};
+goog.string.startsWith = function(str, prefix) {
+  return str.lastIndexOf(prefix, 0) == 0;
+};
+goog.string.endsWith = function(str, suffix) {
+  var l = str.length - suffix.length;
+  return l >= 0 && str.indexOf(suffix, l) == l;
+};
+goog.string.caseInsensitiveStartsWith = function(str, prefix) {
+  return goog.string.caseInsensitiveCompare(prefix, str.substr(0, prefix.length)) == 0;
+};
+goog.string.caseInsensitiveEndsWith = function(str, suffix) {
+  return goog.string.caseInsensitiveCompare(suffix, str.substr(str.length - suffix.length, suffix.length)) == 0;
+};
+goog.string.caseInsensitiveEquals = function(str1, str2) {
+  return str1.toLowerCase() == str2.toLowerCase();
+};
+goog.string.subs = function(str, var_args) {
+  var splitParts = str.split("%s");
+  var returnString = "";
+  var subsArguments = Array.prototype.slice.call(arguments, 1);
+  while (subsArguments.length && splitParts.length > 1) {
+    returnString += splitParts.shift() + subsArguments.shift();
+  }
+  return returnString + splitParts.join("%s");
+};
+goog.string.collapseWhitespace = function(str) {
+  return str.replace(/[\s\xa0]+/g, " ").replace(/^\s+|\s+$/g, "");
+};
+goog.string.isEmptyOrWhitespace = function(str) {
+  return /^[\s\xa0]*$/.test(str);
+};
+goog.string.isEmptyString = function(str) {
+  return str.length == 0;
+};
+goog.string.isEmpty = goog.string.isEmptyOrWhitespace;
+goog.string.isEmptyOrWhitespaceSafe = function(str) {
+  return goog.string.isEmptyOrWhitespace(goog.string.makeSafe(str));
+};
+goog.string.isEmptySafe = goog.string.isEmptyOrWhitespaceSafe;
+goog.string.isBreakingWhitespace = function(str) {
+  return !/[^\t\n\r ]/.test(str);
+};
+goog.string.isAlpha = function(str) {
+  return !/[^a-zA-Z]/.test(str);
+};
+goog.string.isNumeric = function(str) {
+  return !/[^0-9]/.test(str);
+};
+goog.string.isAlphaNumeric = function(str) {
+  return !/[^a-zA-Z0-9]/.test(str);
+};
+goog.string.isSpace = function(ch) {
+  return ch == " ";
+};
+goog.string.isUnicodeChar = function(ch) {
+  return ch.length == 1 && ch >= " " && ch <= "~" || ch >= "\u0080" && ch <= "\ufffd";
+};
+goog.string.stripNewlines = function(str) {
+  return str.replace(/(\r\n|\r|\n)+/g, " ");
+};
+goog.string.canonicalizeNewlines = function(str) {
+  return str.replace(/(\r\n|\r|\n)/g, "\n");
+};
+goog.string.normalizeWhitespace = function(str) {
+  return str.replace(/\xa0|\s/g, " ");
+};
+goog.string.normalizeSpaces = function(str) {
+  return str.replace(/\xa0|[ \t]+/g, " ");
+};
+goog.string.collapseBreakingSpaces = function(str) {
+  return str.replace(/[\t\r\n ]+/g, " ").replace(/^[\t\r\n ]+|[\t\r\n ]+$/g, "");
+};
+goog.string.trim = goog.TRUSTED_SITE && String.prototype.trim ? function(str) {
+  return str.trim();
+} : function(str) {
+  return /^[\s\xa0]*([\s\S]*?)[\s\xa0]*$/.exec(str)[1];
+};
+goog.string.trimLeft = function(str) {
+  return str.replace(/^[\s\xa0]+/, "");
+};
+goog.string.trimRight = function(str) {
+  return str.replace(/[\s\xa0]+$/, "");
+};
+goog.string.caseInsensitiveCompare = function(str1, str2) {
+  var test1 = String(str1).toLowerCase();
+  var test2 = String(str2).toLowerCase();
+  if (test1 < test2) {
+    return -1;
+  } else {
+    if (test1 == test2) {
+      return 0;
+    } else {
+      return 1;
+    }
+  }
+};
+goog.string.numberAwareCompare_ = function(str1, str2, tokenizerRegExp) {
+  if (str1 == str2) {
+    return 0;
+  }
+  if (!str1) {
+    return -1;
+  }
+  if (!str2) {
+    return 1;
+  }
+  var tokens1 = str1.toLowerCase().match(tokenizerRegExp);
+  var tokens2 = str2.toLowerCase().match(tokenizerRegExp);
+  var count = Math.min(tokens1.length, tokens2.length);
+  for (var i = 0;i < count;i++) {
+    var a = tokens1[i];
+    var b = tokens2[i];
+    if (a != b) {
+      var num1 = parseInt(a, 10);
+      if (!isNaN(num1)) {
+        var num2 = parseInt(b, 10);
+        if (!isNaN(num2) && num1 - num2) {
+          return num1 - num2;
+        }
+      }
+      return a < b ? -1 : 1;
+    }
+  }
+  if (tokens1.length != tokens2.length) {
+    return tokens1.length - tokens2.length;
+  }
+  return str1 < str2 ? -1 : 1;
+};
+goog.string.intAwareCompare = function(str1, str2) {
+  return goog.string.numberAwareCompare_(str1, str2, /\d+|\D+/g);
+};
+goog.string.floatAwareCompare = function(str1, str2) {
+  return goog.string.numberAwareCompare_(str1, str2, /\d+|\.\d+|\D+/g);
+};
+goog.string.numerateCompare = goog.string.floatAwareCompare;
+goog.string.urlEncode = function(str) {
+  return encodeURIComponent(String(str));
+};
+goog.string.urlDecode = function(str) {
+  return decodeURIComponent(str.replace(/\+/g, " "));
+};
+goog.string.newLineToBr = function(str, opt_xml) {
+  return str.replace(/(\r\n|\r|\n)/g, opt_xml ? "<br />" : "<br>");
+};
+goog.string.htmlEscape = function(str, opt_isLikelyToContainHtmlChars) {
+  if (opt_isLikelyToContainHtmlChars) {
+    str = str.replace(goog.string.AMP_RE_, "&amp;").replace(goog.string.LT_RE_, "&lt;").replace(goog.string.GT_RE_, "&gt;").replace(goog.string.QUOT_RE_, "&quot;").replace(goog.string.SINGLE_QUOTE_RE_, "&#39;").replace(goog.string.NULL_RE_, "&#0;");
+    if (goog.string.DETECT_DOUBLE_ESCAPING) {
+      str = str.replace(goog.string.E_RE_, "&#101;");
+    }
+    return str;
+  } else {
+    if (!goog.string.ALL_RE_.test(str)) {
+      return str;
+    }
+    if (str.indexOf("&") != -1) {
+      str = str.replace(goog.string.AMP_RE_, "&amp;");
+    }
+    if (str.indexOf("<") != -1) {
+      str = str.replace(goog.string.LT_RE_, "&lt;");
+    }
+    if (str.indexOf(">") != -1) {
+      str = str.replace(goog.string.GT_RE_, "&gt;");
+    }
+    if (str.indexOf('"') != -1) {
+      str = str.replace(goog.string.QUOT_RE_, "&quot;");
+    }
+    if (str.indexOf("'") != -1) {
+      str = str.replace(goog.string.SINGLE_QUOTE_RE_, "&#39;");
+    }
+    if (str.indexOf("\x00") != -1) {
+      str = str.replace(goog.string.NULL_RE_, "&#0;");
+    }
+    if (goog.string.DETECT_DOUBLE_ESCAPING && str.indexOf("e") != -1) {
+      str = str.replace(goog.string.E_RE_, "&#101;");
+    }
+    return str;
+  }
+};
+goog.string.AMP_RE_ = /&/g;
+goog.string.LT_RE_ = /</g;
+goog.string.GT_RE_ = />/g;
+goog.string.QUOT_RE_ = /"/g;
+goog.string.SINGLE_QUOTE_RE_ = /'/g;
+goog.string.NULL_RE_ = /\x00/g;
+goog.string.E_RE_ = /e/g;
+goog.string.ALL_RE_ = goog.string.DETECT_DOUBLE_ESCAPING ? /[\x00&<>"'e]/ : /[\x00&<>"']/;
+goog.string.unescapeEntities = function(str) {
+  if (goog.string.contains(str, "&")) {
+    if (!goog.string.FORCE_NON_DOM_HTML_UNESCAPING && "document" in goog.global) {
+      return goog.string.unescapeEntitiesUsingDom_(str);
+    } else {
+      return goog.string.unescapePureXmlEntities_(str);
+    }
+  }
+  return str;
+};
+goog.string.unescapeEntitiesWithDocument = function(str, document) {
+  if (goog.string.contains(str, "&")) {
+    return goog.string.unescapeEntitiesUsingDom_(str, document);
+  }
+  return str;
+};
+goog.string.unescapeEntitiesUsingDom_ = function(str, opt_document) {
+  var seen = {"&amp;":"&", "&lt;":"<", "&gt;":">", "&quot;":'"'};
+  var div;
+  if (opt_document) {
+    div = opt_document.createElement("div");
+  } else {
+    div = goog.global.document.createElement("div");
+  }
+  return str.replace(goog.string.HTML_ENTITY_PATTERN_, function(s, entity) {
+    var value = seen[s];
+    if (value) {
+      return value;
+    }
+    if (entity.charAt(0) == "#") {
+      var n = Number("0" + entity.substr(1));
+      if (!isNaN(n)) {
+        value = String.fromCharCode(n);
+      }
+    }
+    if (!value) {
+      div.innerHTML = s + " ";
+      value = div.firstChild.nodeValue.slice(0, -1);
+    }
+    return seen[s] = value;
+  });
+};
+goog.string.unescapePureXmlEntities_ = function(str) {
+  return str.replace(/&([^;]+);/g, function(s, entity) {
+    switch(entity) {
+      case "amp":
+        return "&";
+      case "lt":
+        return "<";
+      case "gt":
+        return ">";
+      case "quot":
+        return '"';
+      default:
+        if (entity.charAt(0) == "#") {
+          var n = Number("0" + entity.substr(1));
+          if (!isNaN(n)) {
+            return String.fromCharCode(n);
+          }
+        }
+        return s;
+    }
+  });
+};
+goog.string.HTML_ENTITY_PATTERN_ = /&([^;\s<&]+);?/g;
+goog.string.whitespaceEscape = function(str, opt_xml) {
+  return goog.string.newLineToBr(str.replace(/  /g, " &#160;"), opt_xml);
+};
+goog.string.preserveSpaces = function(str) {
+  return str.replace(/(^|[\n ]) /g, "$1" + goog.string.Unicode.NBSP);
+};
+goog.string.stripQuotes = function(str, quoteChars) {
+  var length = quoteChars.length;
+  for (var i = 0;i < length;i++) {
+    var quoteChar = length == 1 ? quoteChars : quoteChars.charAt(i);
+    if (str.charAt(0) == quoteChar && str.charAt(str.length - 1) == quoteChar) {
+      return str.substring(1, str.length - 1);
+    }
+  }
+  return str;
+};
+goog.string.truncate = function(str, chars, opt_protectEscapedCharacters) {
+  if (opt_protectEscapedCharacters) {
+    str = goog.string.unescapeEntities(str);
+  }
+  if (str.length > chars) {
+    str = str.substring(0, chars - 3) + "...";
+  }
+  if (opt_protectEscapedCharacters) {
+    str = goog.string.htmlEscape(str);
+  }
+  return str;
+};
+goog.string.truncateMiddle = function(str, chars, opt_protectEscapedCharacters, opt_trailingChars) {
+  if (opt_protectEscapedCharacters) {
+    str = goog.string.unescapeEntities(str);
+  }
+  if (opt_trailingChars && str.length > chars) {
+    if (opt_trailingChars > chars) {
+      opt_trailingChars = chars;
+    }
+    var endPoint = str.length - opt_trailingChars;
+    var startPoint = chars - opt_trailingChars;
+    str = str.substring(0, startPoint) + "..." + str.substring(endPoint);
+  } else {
+    if (str.length > chars) {
+      var half = Math.floor(chars / 2);
+      var endPos = str.length - half;
+      half += chars % 2;
+      str = str.substring(0, half) + "..." + str.substring(endPos);
+    }
+  }
+  if (opt_protectEscapedCharacters) {
+    str = goog.string.htmlEscape(str);
+  }
+  return str;
+};
+goog.string.specialEscapeChars_ = {"\x00":"\\0", "\b":"\\b", "\f":"\\f", "\n":"\\n", "\r":"\\r", "\t":"\\t", "\x0B":"\\x0B", '"':'\\"', "\\":"\\\\", "<":"<"};
+goog.string.jsEscapeCache_ = {"'":"\\'"};
+goog.string.quote = function(s) {
+  s = String(s);
+  var sb = ['"'];
+  for (var i = 0;i < s.length;i++) {
+    var ch = s.charAt(i);
+    var cc = ch.charCodeAt(0);
+    sb[i + 1] = goog.string.specialEscapeChars_[ch] || (cc > 31 && cc < 127 ? ch : goog.string.escapeChar(ch));
+  }
+  sb.push('"');
+  return sb.join("");
+};
+goog.string.escapeString = function(str) {
+  var sb = [];
+  for (var i = 0;i < str.length;i++) {
+    sb[i] = goog.string.escapeChar(str.charAt(i));
+  }
+  return sb.join("");
+};
+goog.string.escapeChar = function(c) {
+  if (c in goog.string.jsEscapeCache_) {
+    return goog.string.jsEscapeCache_[c];
+  }
+  if (c in goog.string.specialEscapeChars_) {
+    return goog.string.jsEscapeCache_[c] = goog.string.specialEscapeChars_[c];
+  }
+  var rv = c;
+  var cc = c.charCodeAt(0);
+  if (cc > 31 && cc < 127) {
+    rv = c;
+  } else {
+    if (cc < 256) {
+      rv = "\\x";
+      if (cc < 16 || cc > 256) {
+        rv += "0";
+      }
+    } else {
+      rv = "\\u";
+      if (cc < 4096) {
+        rv += "0";
+      }
+    }
+    rv += cc.toString(16).toUpperCase();
+  }
+  return goog.string.jsEscapeCache_[c] = rv;
+};
+goog.string.contains = function(str, subString) {
+  return str.indexOf(subString) != -1;
+};
+goog.string.caseInsensitiveContains = function(str, subString) {
+  return goog.string.contains(str.toLowerCase(), subString.toLowerCase());
+};
+goog.string.countOf = function(s, ss) {
+  return s && ss ? s.split(ss).length - 1 : 0;
+};
+goog.string.removeAt = function(s, index, stringLength) {
+  var resultStr = s;
+  if (index >= 0 && index < s.length && stringLength > 0) {
+    resultStr = s.substr(0, index) + s.substr(index + stringLength, s.length - index - stringLength);
+  }
+  return resultStr;
+};
+goog.string.remove = function(str, substr) {
+  return str.replace(substr, "");
+};
+goog.string.removeAll = function(s, ss) {
+  var re = new RegExp(goog.string.regExpEscape(ss), "g");
+  return s.replace(re, "");
+};
+goog.string.replaceAll = function(s, ss, replacement) {
+  var re = new RegExp(goog.string.regExpEscape(ss), "g");
+  return s.replace(re, replacement.replace(/\$/g, "$$$$"));
+};
+goog.string.regExpEscape = function(s) {
+  return String(s).replace(/([-()\[\]{}+?*.$\^|,:#<!\\])/g, "\\$1").replace(/\x08/g, "\\x08");
+};
+goog.string.repeat = String.prototype.repeat ? function(string, length) {
+  return string.repeat(length);
+} : function(string, length) {
+  return (new Array(length + 1)).join(string);
+};
+goog.string.padNumber = function(num, length, opt_precision) {
+  var s = goog.isDef(opt_precision) ? num.toFixed(opt_precision) : String(num);
+  var index = s.indexOf(".");
+  if (index == -1) {
+    index = s.length;
+  }
+  return goog.string.repeat("0", Math.max(0, length - index)) + s;
+};
+goog.string.makeSafe = function(obj) {
+  return obj == null ? "" : String(obj);
+};
+goog.string.buildString = function(var_args) {
+  return Array.prototype.join.call(arguments, "");
+};
+goog.string.getRandomString = function() {
+  var x = 2147483648;
+  return Math.floor(Math.random() * x).toString(36) + Math.abs(Math.floor(Math.random() * x) ^ goog.now()).toString(36);
+};
+goog.string.compareVersions = function(version1, version2) {
+  var order = 0;
+  var v1Subs = goog.string.trim(String(version1)).split(".");
+  var v2Subs = goog.string.trim(String(version2)).split(".");
+  var subCount = Math.max(v1Subs.length, v2Subs.length);
+  for (var subIdx = 0;order == 0 && subIdx < subCount;subIdx++) {
+    var v1Sub = v1Subs[subIdx] || "";
+    var v2Sub = v2Subs[subIdx] || "";
+    do {
+      var v1Comp = /(\d*)(\D*)(.*)/.exec(v1Sub) || ["", "", "", ""];
+      var v2Comp = /(\d*)(\D*)(.*)/.exec(v2Sub) || ["", "", "", ""];
+      if (v1Comp[0].length == 0 && v2Comp[0].length == 0) {
+        break;
+      }
+      var v1CompNum = v1Comp[1].length == 0 ? 0 : parseInt(v1Comp[1], 10);
+      var v2CompNum = v2Comp[1].length == 0 ? 0 : parseInt(v2Comp[1], 10);
+      order = goog.string.compareElements_(v1CompNum, v2CompNum) || goog.string.compareElements_(v1Comp[2].length == 0, v2Comp[2].length == 0) || goog.string.compareElements_(v1Comp[2], v2Comp[2]);
+      v1Sub = v1Comp[3];
+      v2Sub = v2Comp[3];
+    } while (order == 0);
+  }
+  return order;
+};
+goog.string.compareElements_ = function(left, right) {
+  if (left < right) {
+    return -1;
+  } else {
+    if (left > right) {
+      return 1;
+    }
+  }
+  return 0;
+};
+goog.string.hashCode = function(str) {
+  var result = 0;
+  for (var i = 0;i < str.length;++i) {
+    result = 31 * result + str.charCodeAt(i) >>> 0;
+  }
+  return result;
+};
+goog.string.uniqueStringCounter_ = Math.random() * 2147483648 | 0;
+goog.string.createUniqueString = function() {
+  return "goog_" + goog.string.uniqueStringCounter_++;
+};
+goog.string.toNumber = function(str) {
+  var num = Number(str);
+  if (num == 0 && goog.string.isEmptyOrWhitespace(str)) {
+    return NaN;
+  }
+  return num;
+};
+goog.string.isLowerCamelCase = function(str) {
+  return /^[a-z]+([A-Z][a-z]*)*$/.test(str);
+};
+goog.string.isUpperCamelCase = function(str) {
+  return /^([A-Z][a-z]*)+$/.test(str);
+};
+goog.string.toCamelCase = function(str) {
+  return String(str).replace(/\-([a-z])/g, function(all, match) {
+    return match.toUpperCase();
+  });
+};
+goog.string.toSelectorCase = function(str) {
+  return String(str).replace(/([A-Z])/g, "-$1").toLowerCase();
+};
+goog.string.toTitleCase = function(str, opt_delimiters) {
+  var delimiters = goog.isString(opt_delimiters) ? goog.string.regExpEscape(opt_delimiters) : "\\s";
+  delimiters = delimiters ? "|[" + delimiters + "]+" : "";
+  var regexp = new RegExp("(^" + delimiters + ")([a-z])", "g");
+  return str.replace(regexp, function(all, p1, p2) {
+    return p1 + p2.toUpperCase();
+  });
+};
+goog.string.capitalize = function(str) {
+  return String(str.charAt(0)).toUpperCase() + String(str.substr(1)).toLowerCase();
+};
+goog.string.parseInt = function(value) {
+  if (isFinite(value)) {
+    value = String(value);
+  }
+  if (goog.isString(value)) {
+    return /^\s*-?0x/i.test(value) ? parseInt(value, 16) : parseInt(value, 10);
+  }
+  return NaN;
+};
+goog.string.splitLimit = function(str, separator, limit) {
+  var parts = str.split(separator);
+  var returnVal = [];
+  while (limit > 0 && parts.length) {
+    returnVal.push(parts.shift());
+    limit--;
+  }
+  if (parts.length) {
+    returnVal.push(parts.join(separator));
+  }
+  return returnVal;
+};
+goog.string.lastComponent = function(str, separators) {
+  if (!separators) {
+    return str;
+  } else {
+    if (typeof separators == "string") {
+      separators = [separators];
+    }
+  }
+  var lastSeparatorIndex = -1;
+  for (var i = 0;i < separators.length;i++) {
+    if (separators[i] == "") {
+      continue;
+    }
+    var currentSeparatorIndex = str.lastIndexOf(separators[i]);
+    if (currentSeparatorIndex > lastSeparatorIndex) {
+      lastSeparatorIndex = currentSeparatorIndex;
+    }
+  }
+  if (lastSeparatorIndex == -1) {
+    return str;
+  }
+  return str.slice(lastSeparatorIndex + 1);
+};
+goog.string.editDistance = function(a, b) {
+  var v0 = [];
+  var v1 = [];
+  if (a == b) {
+    return 0;
+  }
+  if (!a.length || !b.length) {
+    return Math.max(a.length, b.length);
+  }
+  for (var i = 0;i < b.length + 1;i++) {
+    v0[i] = i;
+  }
+  for (var i = 0;i < a.length;i++) {
+    v1[0] = i + 1;
+    for (var j = 0;j < b.length;j++) {
+      var cost = Number(a[i] != b[j]);
+      v1[j + 1] = Math.min(v1[j] + 1, v0[j + 1] + 1, v0[j] + cost);
+    }
+    for (var j = 0;j < v0.length;j++) {
+      v0[j] = v1[j];
+    }
+  }
+  return v1[b.length];
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.note");
+  goog.module.declareLegacyNamespace();
+  var NOTE_HIDE_DELAY = 2000;
+  var NOTE_HIDE_DURATION = 500;
+  exports.show = function(msg, opt_autoHide) {
+    var note = $(".historian-note").not(".historian-note-spawn").clone().addClass("historian-note-spawn").prependTo(".navbar-fixed-top").show();
+    note.children("span").text(msg);
+    if (opt_autoHide) {
+      note.delay(NOTE_HIDE_DELAY).animate({opacity:0}, NOTE_HIDE_DURATION, function() {
+        note.remove();
+      });
+    }
+  };
+  return exports;
+});
+goog.provide("historian.time");
+historian.time.NANOSECS_IN_MSEC = 1000000;
+historian.time.MSECS_IN_SEC = 1000;
+historian.time.SECS_IN_MIN = 60;
+historian.time.MINS_IN_HOUR = 60;
+historian.time.MSECS_IN_MIN = historian.time.MSECS_IN_SEC * historian.time.SECS_IN_MIN;
+historian.time.MSECS_IN_HOUR = historian.time.MSECS_IN_MIN * historian.time.MINS_IN_HOUR;
+historian.time.NSECS_IN_MSEC = 1000000;
+historian.time.getDate = function(t, loc) {
+  var m = moment.unix(t / 1000);
+  if (loc) {
+    m = m.tz(loc);
+  }
+  var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return months[m.month()] + " " + m.date() + " " + m.year();
+};
+historian.time.getTime = function(t, loc) {
+  var m = moment.unix(t / 1000);
+  if (loc) {
+    m = m.tz(loc);
+  }
+  return m.format("HH:mm:ss");
+};
+historian.time.getTimeZoneShort = function(t, loc) {
+  return moment(t).tz(loc).format("z UTCZ");
+};
+historian.time.formatDuration = function(duration) {
+  var ms = duration % historian.time.MSECS_IN_SEC;
+  var s = Math.floor(duration / historian.time.MSECS_IN_SEC % historian.time.SECS_IN_MIN);
+  var m = Math.floor(duration / (historian.time.MSECS_IN_SEC * historian.time.SECS_IN_MIN) % historian.time.MINS_IN_HOUR);
+  var h = Math.floor(duration / (historian.time.MSECS_IN_SEC * historian.time.SECS_IN_MIN * historian.time.MINS_IN_HOUR));
+  var formatted = "";
+  if (h > 0) {
+    formatted += h + "h ";
+  }
+  if (m > 0 || h > 0) {
+    formatted += m + "m ";
+  }
+  if (s > 0 || m > 0 || h > 0) {
+    formatted += s + "s ";
+  }
+  if (ms > 0 || formatted.length === 0) {
+    if (Math.round(ms) !== ms) {
+      ms = ms.toFixed(2);
+    }
+    formatted += ms + "ms";
+  }
+  return formatted.trim();
+};
+historian.time.secsFromMs = function(ms) {
+  return Math.floor(ms / historian.time.MSECS_IN_SEC);
+};
+historian.time.parseTimeString = function(s) {
+  var m = s.trim().match(/^(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+(?:\.\d+)?)s)?\s*(?:(\d+(?:\.\d+)?)ms)?$/);
+  return m ? (m[1] || 0) * historian.time.MSECS_IN_HOUR + (m[2] || 0) * historian.time.MSECS_IN_MIN + (m[3] || 0) * historian.time.MSECS_IN_SEC + (Number(m[4]) || 0) : 0;
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.utils");
+  goog.module.declareLegacyNamespace();
+  var array = goog.require("goog.array");
+  var asserts = goog.require("goog.asserts");
+  var googString = goog.require("goog.string");
+  var time = goog.require("historian.time");
+  exports.getOffset = function(event, jqThis) {
+    var parentOffset = jqThis.parent().offset();
+    return [event.pageX - parentOffset.left, event.pageY - parentOffset.top];
+  };
+  exports.isForeignObjectSupported = function() {
+    return document.implementation.hasFeature("www.http://w3.org/TR/SVG11/feature#Extensibility", "1.1");
+  };
+  exports.intersectLineSeg = function(a, b, c, d) {
+    var ab = [b[0] - a[0], b[1] - a[1]], ac = [c[0] - a[0], c[1] - a[1]], ad = [d[0] - a[0], d[1] - a[1]];
+    var crosscb = ac[1] * ab[0] - ac[0] * ab[1], crossbd = ab[1] * ad[0] - ab[0] * ad[1];
+    var eps = 1E-9;
+    if (Math.abs(crosscb) <= eps || Math.abs(crossbd) <= eps) {
+      return true;
+    }
+    return crosscb * crossbd > 0;
+  };
+  exports.intersectSegSeg = function(a, b, c, d) {
+    return exports.intersectLineSeg(a, b, c, d) && exports.intersectLineSeg(c, d, a, b);
+  };
+  exports.padString = function(str, len, chr) {
+    var padding = "";
+    if (str.length < len) {
+      padding = googString.repeat(chr, Math.floor(len - str.length));
+    }
+    return str + padding;
+  };
+  exports.pearsonCorrelation = function(x, y) {
+    var n = x.length;
+    var sx = 0, sy = 0, sxy = 0, sx2 = 0, sy2 = 0;
+    for (var i = 0;i < n;i++) {
+      sx += x[i];
+      sx2 += x[i] * x[i];
+      sy += y[i];
+      sy2 += y[i] * y[i];
+      sxy += x[i] * y[i];
+    }
+    var r = n * sxy - sx * sy;
+    r /= Math.sqrt((n * sx2 - sx * sx) * (n * sy2 - sy * sy));
+    return r;
+  };
+  exports.describeBytes = function(bytes) {
+    if (bytes < 1024 / 2) {
+      return googString.subs("%s bytes", bytes.toFixed(2));
+    } else {
+      if (bytes < 1024 * 1024 / 2) {
+        return googString.subs("%s KB", (bytes / 1024).toFixed(2));
+      } else {
+        if (bytes < 1024 * 1024 * 1024 / 2) {
+          return googString.subs("%s MB", (bytes / (1024 * 1024)).toFixed(2));
+        } else {
+          return googString.subs("%s GB", (bytes / (1024 * 1024 * 1024)).toFixed(2));
+        }
+      }
+    }
+  };
+  exports.toValidID = function(str) {
+    return str.replace(/[^a-z0-9_\-]/ig, "").toLowerCase();
+  };
+  exports.calculateTotalCharge = function(data) {
+    var totals = calculateCumulativeChargeEntries(data);
+    return totals.length == 0 ? 0 : (totals[totals.length - 1].value);
+  };
+  var calculateCumulativeChargeEntries = function(data, opt_precision) {
+    var total = 0;
+    var res = [];
+    data.forEach(function(d) {
+      var durationMs = d.endTime - d.startTime;
+      asserts.assert(durationMs >= 0, "Negative duration: start=" + d.startTime + ", end=" + d.endTime);
+      if (durationMs > 0) {
+        var hz = durationMs != 0 ? time.MSECS_IN_SEC / durationMs : 0;
+        total += d.value / hz;
+        var value = total / (time.SECS_IN_MIN * time.MINS_IN_HOUR);
+        res.push({startTime:d.startTime, endTime:d.endTime, value:opt_precision ? +value.toFixed(3) : value});
+      }
+    });
+    return res;
+  };
+  exports.calculateTotalChargeFormatted = function(data) {
+    return exports.calculateTotalCharge(data).toFixed(2);
+  };
+  exports.inTimeRangeMulti = function(startTime, endTime, data) {
+    return data.filter(function(d) {
+      return dataOverlaps(startTime, endTime, [d]);
+    });
+  };
+  var dataOverlaps = function(startTime, endTime, data) {
+    if (array.isEmpty(data)) {
+      return false;
+    }
+    var first = data[0];
+    var last = data[data.length - 1];
+    if (startTime > last.endTime || endTime < first.startTime) {
+      return false;
+    }
+    var isInstant = function(entry) {
+      return entry.startTime == entry.endTime;
+    };
+    return (startTime != last.endTime || isInstant(last)) && (endTime != first.startTime || isInstant(first));
+  };
+  exports.inTimeRange = function(startTime, endTime, data) {
+    if (!dataOverlaps(startTime, endTime, data)) {
+      return [];
+    }
+    var startObj = {startTime:startTime};
+    var startIndex = array.binarySearch(data, startObj, function(d1, d2) {
+      return d1.startTime - d2.startTime;
+    });
+    if (startIndex < 0) {
+      startIndex = -(startIndex + 1);
+      if (startIndex != 0) {
+        startIndex--;
+      }
+    }
+    var endObj = {endTime:endTime};
+    var endIndex = array.binarySearch(data, endObj, function(d1, d2) {
+      return d1.endTime - d2.endTime;
+    });
+    if (endIndex < 0) {
+      endIndex = -(endIndex + 1);
+    }
+    return array.slice(data, startIndex, endIndex + 1);
+  };
+  exports.setupDropdown = function(dropdown, options, opt_placeholder) {
+    dropdown.empty();
+    if (opt_placeholder) {
+      dropdown.append($("<option></option>"));
+    }
+    options.forEach(function(option) {
+      var isString = typeof option == "string";
+      var val = isString ? option : option.val;
+      var html = isString ? option : option.html;
+      dropdown.append($("<option></option>").val(asserts.assertString(val)).html(asserts.assertString(html)));
+    });
+    dropdown.select2({placeholder:opt_placeholder || "", allowClear:true, dropdownAutoWidth:true});
+  };
+  exports.generateDerivative = function(data) {
+    var derivative = [];
+    data.forEach(function(cur, i) {
+      if (i == data.length - 1) {
+        return;
+      }
+      var next = data[i + 1];
+      var dy = next.value - cur.value;
+      var dx = (next.startTime - cur.startTime) / time.MSECS_IN_HOUR;
+      derivative.push({startTime:cur.startTime, endTime:next.startTime, value:dx == 0 ? 0 : dy / dx});
+    });
+    return derivative;
+  };
+  exports.isValidRegExp = function(regExp) {
+    var r = null;
+    try {
+      r = new RegExp(regExp);
+    } catch (e) {
+    }
+    return r != null;
+  };
+  exports.copyToClipboard = function(str) {
+    var onCopy = function(event) {
+      event.clipboardData.clearData();
+      event.clipboardData.setData("text/plain", str);
+      event.preventDefault();
+      document.removeEventListener("copy", onCopy);
+    };
+    document.addEventListener("copy", onCopy);
+    document.execCommand("copy");
+  };
+  var getIntersection = function(s1, e1, s2, e2) {
+    var start = Math.max(s1, s2);
+    var end = Math.min(e1, e2);
+    return start < end ? [start, end] : [];
+  };
+  exports.isMostlyScreenOffEvent = function(event, screenOnEvents) {
+    if (screenOnEvents.length == 0) {
+      return true;
+    }
+    var idx = array.binarySearch(screenOnEvents, event, function(d1, d2) {
+      return d1.startTime - d2.startTime;
+    });
+    var insertionPoint = idx;
+    if (insertionPoint < 0) {
+      insertionPoint = -(idx + 1);
+      if (insertionPoint != 0) {
+        var screenOn = screenOnEvents[insertionPoint - 1];
+        if (screenOn.endTime > event.startTime) {
+          insertionPoint--;
+        }
+      }
+    }
+    var screenOnMs = 0;
+    for (var i = insertionPoint;i < screenOnEvents.length;i++) {
+      var screenOn = screenOnEvents[i];
+      var intersection = getIntersection(event.startTime, event.endTime, screenOn.startTime, screenOn.endTime);
+      if (intersection.length == 0) {
+        break;
+      }
+      screenOnMs += intersection[1] - intersection[0];
+    }
+    return screenOnMs <= (event.endTime - event.startTime) / 2;
+  };
+  exports.avgByCategory = function(entries, getCategory) {
+    if (entries.length == 0) {
+      return;
+    }
+    var avg = function(startIdx, endIdx) {
+      var totalValue = 0;
+      var totalMs = 0;
+      for (var i = startIdx;i <= endIdx;i++) {
+        var ms = entries[i].endTime - entries[i].startTime;
+        totalValue += entries[i].value * ms;
+        totalMs += ms;
+      }
+      var avg = totalValue / totalMs;
+      for (var i = startIdx;i <= endIdx;i++) {
+        entries[i].value = avg;
+      }
+    };
+    var startIdx = 0;
+    entries.forEach(function(entry, idx, arr) {
+      if (idx > 0 && getCategory(arr[idx - 1]) !== getCategory(arr[idx])) {
+        avg(startIdx, idx - 1);
+        startIdx = idx;
+      }
+    });
+    avg(startIdx, entries.length - 1);
+  };
+  exports.calculateCumulativeChargeEntries = calculateCumulativeChargeEntries;
+  exports.getIntersection = getIntersection;
+  return exports;
+});
+goog.provide("historian.TableRow");
+goog.provide("historian.tables");
+goog.provide("historian.tables.Panes");
+goog.require("historian.note");
+goog.require("historian.time");
+goog.require("historian.utils");
+historian.TableRow;
+historian.tables.JUMP_OFFSET = 30;
+historian.tables.CONTAINER_SELECTOR = "#panel-tables .panel-body";
+historian.tables.Panes = {SYSTEM:{container:"#checkin", tab:"#tab-system-stats", collapseHeader:"#collapse-header-system", collapse:"#collapse-system"}, HISTORY:{container:"#history", tab:"#tab-history-stats", collapseHeader:"#collapse-header-history", collapse:"#collapse-history"}, APP_STATS:{container:"#appstats", tab:"#tab-app-stats", collapseHeader:"#collapse-header-app", collapse:"#collapse-app"}, HISTOGRAM_STATS:{container:"#histogramstats", tab:"#tab-histogram-stats", collapseHeader:"#collapse-header-histogram", 
+collapse:"#collapse-histogram"}};
+historian.tables.addRow = function(tElement, data) {
+  var tr = $("<tr></tr>").appendTo(tElement);
+  if (data.title) {
+    tr.attr("title", data.title);
+  }
+  data.forEach(function(d) {
+    var td = $("<td></td>").appendTo(tr);
+    if (typeof d == "object") {
+      td.text(d.value);
+      if (d.title) {
+        td.attr("title", d.title);
+      }
+      if (d.classes) {
+        td.attr("class", d.classes);
+      }
+    } else {
+      td.text(d);
+    }
+  });
+};
+historian.tables.createTable = function(headRow, bodyRows) {
+  var table = $("<table></table>");
+  if (headRow) {
+    var thead = $("<thead></thead>").appendTo(table);
+    historian.tables.addRow(thead, headRow);
+  }
+  var tbody = $("<tbody></tbody>").appendTo(table);
+  bodyRows.forEach(goog.bind(historian.tables.addRow, null, tbody));
+  return table;
+};
+historian.tables.activateDataTable = function(tables) {
+  tables.each(function() {
+    var table = $(this);
+    var colDefs = [];
+    var cols = $(table).find("thead > tr > *");
+    if (cols.length > 0) {
+      cols.each(function(index, col) {
+        colDefs[index] = null;
+        if ($(col).hasClass("duration")) {
+          colDefs[index] = {sType:"duration"};
+        }
+      });
+    } else {
+      for (var i = 0;i < $(table).find("tr")[0].cells.length;i++) {
+        colDefs[i] = null;
+      }
+    }
+    var jqTable = $(table);
+    if (jqTable.hasClass("dataTable")) {
+      return;
+    }
+    var noPaging = jqTable.hasClass("no-paging");
+    var noOrdering = jqTable.hasClass("no-ordering");
+    var noSearching = jqTable.hasClass("no-searching");
+    var noInfo = jqTable.hasClass("no-info");
+    jqTable.addClass("display").DataTable({aoColumns:colDefs, lengthMenu:[[5, 10, 25, 50, -1], [5, 10, 25, 50, "All"]], order:[], paging:!noPaging, ordering:!noOrdering, orderClasses:false, searching:!noSearching, info:!noInfo, pageLength:5});
+  });
+};
+historian.tables.makeTablesCopiable = function(tables) {
+  tables.each(function() {
+    var table = $(this);
+    historian.tables.activateTableCopy(table);
+  });
+};
+historian.tables.toString = function(table, opt_tableName) {
+  var rows = $(table).find("tr").get();
+  var maxLengths = rows.map(function(curValue, index) {
+    var lengths = [];
+    $(curValue).find("th, td").each(function() {
+      lengths.push($(this).text().trim().length);
+    });
+    return lengths;
+  }).reduce(function(curMax, lengths) {
+    for (var i = 0;i < lengths.length;i++) {
+      if (i >= curMax.length) {
+        curMax.push(lengths[i]);
+      } else {
+        curMax[i] = Math.max(curMax[i], lengths[i]);
+      }
+    }
+    return curMax;
+  }, []);
+  var tableName = opt_tableName || "";
+  var content = rows.map(function(curValue, index) {
+    var padded = [];
+    var x = $(curValue).find("th, td");
+    var numEmpty = 0;
+    for (var i = 0;i < x.length;i++) {
+      var text = ($(x[i]).text().trim());
+      if (text.length == 0) {
+        numEmpty++;
+      }
+      padded.push(historian.utils.padString(text, maxLengths[i], " "));
+    }
+    if (numEmpty != x.length) {
+      return padded;
+    }
+  }).reduce(function(allContents, padded) {
+    var addition = padded ? padded.join(" | ") + "\n" : "";
+    return allContents + addition;
+  }, tableName);
+  return content;
+};
+historian.tables.activateTableCopy = function(table) {
+  var tableNameSpan = $(table).parents().prev(".summary-title-inline, .summary-title").find("span");
+  $("<div>Copy</div>").addClass("btn btn-default btn-xs table-copy").prependTo($(table).parent()).click(function() {
+    var tableName = tableNameSpan && tableNameSpan.text() ? tableNameSpan.text() + "\n" : "";
+    var content = historian.tables.toString(table, tableName);
+    var textArea = $("<textarea></textarea>").val(content).appendTo("body").select();
+    try {
+      document.execCommand("copy");
+      historian.note.show("Table content copied.", true);
+    } catch (err) {
+      historian.note.show("Unable to copy table content.", err.message);
+    }
+    textArea.remove();
+  });
+};
+historian.tables.normalizeTableEntries = function() {
+  var factor = historian.time.MSECS_IN_HOUR / historian.time.parseTimeString(($("#checkin #realtime").text()));
+  $(".to-norm-timeval").each(function(key, element) {
+    var e = $(element);
+    var val = historian.time.parseTimeString((e.text()));
+    val = parseInt(val * factor, 10);
+    e.text(historian.time.formatDuration(val).replace(/\s+/g, ""));
+  });
+  $(".to-norm-val").each(function(key, element) {
+    var e = $(element);
+    var val = +e.text() * factor;
+    e.text(val.toFixed(2));
+  });
+  $(".to-norm-pctval").each(function(key, element) {
+    var cell = $(element);
+    var val = parseFloat(cell.text()) * factor;
+    cell.text(val.toFixed(2));
+  });
+};
+historian.tables.determineZeroValueRows = function(table, valuesColNumber) {
+  table.find("tbody tr").each(function() {
+    var row = this;
+    var valueCell = row.cells[valuesColNumber];
+    if (!/[1-9]/.test($(valueCell).html())) {
+      $(row).addClass("label-zero-value-row");
+    }
+  });
+};
+historian.tables.initTables = function() {
+  $.fn.dataTableExt.oSort["duration-asc"] = function(a, b) {
+    var ta = historian.time.parseTimeString(a);
+    var tb = historian.time.parseTimeString(b);
+    return ta - tb;
+  };
+  $.fn.dataTableExt.oSort["duration-desc"] = function(a, b) {
+    var ta = historian.time.parseTimeString(a);
+    var tb = historian.time.parseTimeString(b);
+    return tb - ta;
+  };
+  historian.tables.normalizeTableEntries();
+  var toDataTables = $(".to-datatable");
+  historian.tables.activateDataTable(toDataTables);
+  historian.tables.makeTablesCopiable(toDataTables);
+  $("#show-wakeup-breakdown").change(function() {
+    if ($(this).prop("checked")) {
+      $("#wakeup-breakdown").show();
+      $("#wakeup-no-breakdown").hide();
+    } else {
+      $("#wakeup-breakdown").hide();
+      $("#wakeup-no-breakdown").show();
+    }
+  });
+};
+historian.tables.initTablesHideLowMetrics = function() {
+  var hidableTables = $("table#checkin.hidable-metrics");
+  if (hidableTables.length == 0) {
+    return;
+  }
+  historian.tables.determineZeroValueRows(hidableTables, 1);
+  var lowAggCheckinRows = hidableTables.find(".label-zero-value-row");
+  lowAggCheckinRows.hide();
+  $("#show-low-metrics").change(function() {
+    if ($(this).prop("checked")) {
+      lowAggCheckinRows.show();
+    } else {
+      lowAggCheckinRows.hide();
+    }
+  });
+};
+historian.tables.initTableTogglers = function() {
+  $(".sliding").hide();
+  $("<span></span>").addClass("show-hide-inline glyphicon glyphicon-plus " + "btn btn-default btn-xs").prependTo(".summary-title-inline");
+  $(".show-hide-inline").addClass("glyphicon glyphicon-plus");
+  $(".summary-title-inline").click(function() {
+    historian.tables.toggleTable($(this));
+  });
+  $(".show-hide, .show-hide-inline").addClass("btn btn-default btn-xs");
+};
+historian.tables.initTableSidebar = function() {
+  $.each(historian.tables.Panes, function(key, pane) {
+    var header = $(pane.collapseHeader);
+    header.click(function() {
+      historian.tables.jumpToSelector(pane, "*");
+    });
+    $(pane.tab).click(function() {
+      $(historian.tables.CONTAINER_SELECTOR).scrollTop(0);
+    });
+    $(pane.collapse).on("show.bs.collapse", function() {
+      $(pane.collapseHeader).children(".glyphicon").addClass("glyphicon-triangle-bottom").removeClass("glyphicon-triangle-right");
+    }).on("hide.bs.collapse", function() {
+      $(pane.collapseHeader).children(".glyphicon").removeClass("glyphicon-triangle-bottom").addClass("glyphicon-triangle-right");
+    });
+  });
+  var ul = $("<ul></ul>").addClass("list-group").appendTo("#collapse-system");
+  $("#checkin .summary-title, #checkin .summary-title-inline").each(function() {
+    var summary = $(this);
+    var id = summary.attr("id");
+    var selector = "#" + id;
+    var title = summary.children("span:last").text();
+    title = title.slice(0, title.length - 1);
+    var li = $("<li></li>").addClass("list-group-item").text((title)).attr("id", historian.utils.toValidID("toc-" + id)).click({selector:selector}, function(event) {
+      event.preventDefault();
+      var titleSelector = event.data.selector;
+      historian.tables.jumpToTable(historian.tables.Panes.SYSTEM, titleSelector);
+    }).appendTo(ul);
+    if (summary.css("display") == "none") {
+      li.hide();
+    }
+    this.listItem = li;
+  });
+  var wrappers = $("#history .summary-wrapper");
+  var select = $("#collapse-history select").click(function(event) {
+    var id = event.target.value;
+    $("#collapse-history .summary-group").hide();
+    $("#collapse-history #g" + id).show();
+    historian.tables.showHistorySummary(id);
+  });
+  var numSummaries = $("#history").children("a").length;
+  if (numSummaries) {
+    $("#history #history-summary-0").show();
+  }
+  for (var i = 0;i < numSummaries;i++) {
+    $("#history #top-link-" + i).click({id:i}, function(event) {
+      event.preventDefault();
+      historian.tables.showHistorySummary(event.data.id);
+    });
+    var range = $("#history #tm-range-" + i).children();
+    var tmStart = $(range[0]).text(), tmEnd = $(range[1]).text();
+    tmStart = historian.tables.normalizeTime_((tmStart));
+    tmEnd = historian.tables.normalizeTime_((tmEnd));
+    var tmString = moment((tmStart)).format("HH:mm") + "-" + moment((tmEnd)).format("HH:mm, MMM D");
+    $("<option/>").val(i + "").text("Summary " + i + ", " + tmString).appendTo(select);
+    ul = $("<ul></ul>").addClass("list-group summary-group").attr("id", "g" + i).appendTo("#collapse-history");
+    if (i) {
+      ul.hide();
+    }
+    var summaries = $(wrappers[i]).find(".summary-title, .summary-title-inline");
+    summaries.each(function() {
+      var summary = $(this);
+      var selector = "#" + summary.attr("id");
+      var title = summary.children("span:last").text();
+      title = title.slice(0, title.length - 1);
+      var li = $("<li></li>").addClass("list-group-item").text((title)).click({selector:selector}, function(event) {
+        var titleSelector = event.data.selector;
+        historian.tables.jumpToTable(historian.tables.Panes.HISTORY, titleSelector);
+      }).appendTo(ul);
+      this.listItem = li;
+    });
+  }
+  $("#appSelector").change(function(event) {
+    historian.displaySelectedApp();
+    historian.tables.jumpToTable(historian.tables.Panes.APP_STATS, "#miscSummary");
+    $("#collapse-app").children("ul").remove();
+    $("#appstats .summary-title-inline").each(function() {
+      if (this.currentlyShowing && $(this).css("display") == "none") {
+        this.currentlyShowing = false;
+        $(this).children(".glyphicon").addClass("glyphicon-plus").removeClass("glyphicon-minus");
+        $(this).removeClass("summary-title-highlight");
+      }
+    });
+    if ($("#appSelector").val() == "") {
+      return;
+    }
+    var container = $("#appstats #selectedAppStats");
+    var ul = $("<ul></ul>").addClass("list-group").appendTo("#collapse-app");
+    $("<li></li>").text("Misc Summary").addClass("list-group-item").click(function(event) {
+      historian.tables.jumpToTable(historian.tables.Panes.APP_STATS, "#miscSummary");
+    }).appendTo(ul);
+    container.children(".summary-title-inline").each(function() {
+      var summary = $(this);
+      if (summary.css("display") == "none") {
+        return;
+      }
+      var selector = "#" + $(this).attr("id");
+      var title = summary.children("span:last").text();
+      title = title.slice(0, title.length - 1);
+      var li = $("<li></li>").addClass("list-group-item").text((title)).click({selector:selector}, function(event) {
+        var titleSelector = event.data.selector;
+        historian.tables.jumpToTable(historian.tables.Panes.APP_STATS, titleSelector);
+      }).appendTo(ul);
+      this.listItem = li;
+    });
+  });
+};
+historian.tables.initTableJumps = function() {
+  $("#panel-tables .table-jump").each(function() {
+    $(this).click(function() {
+      var targetSelector = ($(this).attr("data-jump"));
+      historian.tables.jumpToTable(historian.tables.Panes.SYSTEM, targetSelector, true);
+    });
+  });
+};
+historian.tables.initialize = function() {
+  historian.tables.initTables();
+  historian.tables.initTablesHideLowMetrics();
+  historian.tables.initTableTogglers();
+  historian.tables.initTableSidebar();
+  historian.tables.initTableJumps();
+};
+historian.tables.activatePane_ = function(pane) {
+  $("#panel-tables .tab-pane").removeClass("active in");
+  $(pane.container).addClass("active in");
+  $("#panel-tables .nav-tabs > li").removeClass("active");
+  $(pane.tab).addClass("active");
+  $(historian.tables.CONTAINER_SELECTOR).scrollTop(0);
+};
+historian.tables.jumpToSelector = function(pane, selector) {
+  historian.tables.activatePane_(pane);
+  var top;
+  if (selector == "*") {
+    top = 0;
+  } else {
+    top = $(pane.container).find(selector).first().position().top - historian.tables.JUMP_OFFSET;
+  }
+  $(historian.tables.CONTAINER_SELECTOR).scrollTop(top);
+};
+historian.tables.ANIMATE_TIME = 400;
+historian.tables.ANIMATE_STEP = 20;
+historian.tables.FAST_ANIMATE_TIME = 100;
+historian.tables.jumpToTable = function(pane, selector, opt_expandState) {
+  var container = $(pane.container);
+  var title = container.find(selector);
+  if (title.length == 0) {
+    return;
+  }
+  var height = title.next(".sliding").height();
+  var toggable = title.hasClass("summary-title-inline");
+  var toExpand = toggable && !title[0].currentlyShowing && opt_expandState != false;
+  var toCollapse = toggable && title[0].currentlyShowing && opt_expandState != true;
+  historian.tables.activatePane_(pane);
+  if (toExpand || toCollapse) {
+    historian.tables.toggleTable(title);
+    if (toExpand) {
+      title.addClass("summary-title-highlight");
+    }
+    if (toCollapse) {
+      title.removeClass("summary-title-highlight");
+    }
+  }
+  var timeElapsed = 0;
+  var tableContainer = $(historian.tables.CONTAINER_SELECTOR);
+  var interval = setInterval(function() {
+    tableContainer.scrollTop(0);
+    var top = title.position().top - historian.tables.JUMP_OFFSET;
+    tableContainer.scrollTop(top);
+    timeElapsed += historian.tables.ANIMATE_STEP;
+    if (timeElapsed >= historian.tables.ANIMATE_TIME) {
+      clearInterval(interval);
+    }
+  }, historian.tables.ANIMATE_STEP);
+};
+historian.tables.toggleTable = function(table) {
+  var node = table[0];
+  var state = !node.currentlyShowing;
+  node.currentlyShowing = state;
+  var sliding = table.next(".sliding");
+  if (state) {
+    table.children(".glyphicon").addClass("glyphicon-minus").removeClass("glyphicon-plus");
+    sliding.slideDown(state != undefined ? historian.tables.FAST_ANIMATE_TIME : historian.tables.ANIMATE_TIME);
+    table.addClass("summary-title-highlight");
+    node.listItem.addClass("list-item-active");
+  } else {
+    table.children(".glyphicon").addClass("glyphicon-plus").removeClass("glyphicon-minus");
+    sliding.slideUp(state != undefined ? historian.tables.FAST_ANIMATE_TIME : historian.tables.ANIMATE_TIME);
+    table.removeClass("summary-title-highlight");
+    node.listItem.removeClass("list-item-active");
+  }
+};
+historian.tables.showHistorySummary = function(id) {
+  var pane = historian.tables.Panes.HISTORY;
+  $(pane.container).find(".summary-wrapper").hide();
+  $(pane.container).find("#history-summary-" + id).show();
+  historian.tables.jumpToSelector(pane, "#history-summary-" + id);
+};
+historian.tables.normalizeTime_ = function(time) {
+  var len = time.length;
+  return time.substr(0, len - 10) + time.substr(len - 8, 4);
+};
+goog.provide("historian.AppStat");
+goog.provide("historian.SensorInfo");
+goog.provide("historian.UserActivity");
+goog.provide("historian.appstats");
+goog.require("goog.array");
+goog.require("goog.string");
+goog.require("historian.tables");
+goog.require("historian.time");
+goog.require("historian.utils");
+goog.forwardDeclare("batterystats.BatteryStats");
+goog.forwardDeclare("batterystats.BatteryStats.App");
+goog.forwardDeclare("batterystats.BatteryStats.App.Apk");
+goog.forwardDeclare("batterystats.BatteryStats.App.BluetoothMisc");
+goog.forwardDeclare("batterystats.BatteryStats.App.Child");
+goog.forwardDeclare("batterystats.BatteryStats.App.Network");
+goog.forwardDeclare("batterystats.BatteryStats.App.Process");
+goog.forwardDeclare("batterystats.BatteryStats.App.ScheduledJob");
+goog.forwardDeclare("batterystats.BatteryStats.App.StateTime");
+goog.forwardDeclare("batterystats.BatteryStats.App.Sync");
+goog.forwardDeclare("batterystats.BatteryStats.App.Wakelock");
+goog.forwardDeclare("batterystats.BatteryStats.App.WakeupAlarm");
+goog.forwardDeclare("batterystats.BatteryStats.App.Wifi");
+goog.forwardDeclare("batterystats.BatteryStats.ControllerActivity");
+historian.AppStat;
+historian.SensorInfo;
+historian.UserActivity;
+historian.appstats.APP_SORTER_ID_ = "#appSorter";
+historian.appstats.APP_SELECTOR_ID_ = "#appSelector";
+historian.appstats.displayAppChild = function(appName, children) {
+  var section = $("#appChildSection");
+  if (children && (children.length > 1 || children.length == 1 && children[0].name != appName)) {
+    section.show();
+    children.sort(function(a, b) {
+      if (!b.name) {
+        return -1;
+      }
+      return a.name.localeCompare(b.name);
+    });
+    var headRow = ["Package Name", "Version Code", "Version Name"];
+    var bodyRows = [];
+    bodyRows = goog.array.map(children, function(child) {
+      return [child.name, child.version_code, child.version_name];
+    });
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appChild").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppApk = function(apk) {
+  var section = $("#appApkSection");
+  if (apk) {
+    section.show();
+    $("#appServices").empty();
+    if (apk.service && apk.service.length > 0) {
+      apk.service.sort(function(a, b) {
+        return b.start_time_msec - a.start_time_msec || b.launches - a.launches || b.starts - a.starts;
+      });
+      var headRow = ["Service Name", {value:"Time spent started", classes:"duration"}, {value:"# starts", title:"Total number of times startService() was called"}, {value:"# launches", title:"Total number of times the service was launched"}];
+      var bodyRows = [];
+      for (var i = 0;i < apk.service.length;i++) {
+        var service = apk.service[i];
+        bodyRows.push([service.name, service.start_time_msec ? historian.time.formatDuration(service.start_time_msec) : "", service.starts, service.launches]);
+      }
+      var table = historian.tables.createTable(headRow, bodyRows);
+      $("#appServices").empty().append(table);
+      historian.tables.activateDataTable(table);
+      historian.tables.activateTableCopy(table);
+    }
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.getControllerActivityDetails = function(name, controller) {
+  if (!controller) {
+    return [];
+  }
+  var rows = [];
+  rows.push([name + " idle time", controller.idle_time_msec ? historian.time.formatDuration(controller.idle_time_msec) : "0s"]);
+  var tx_time_msec = 0;
+  var rx_time_msec = controller.rx_time_msec || 0;
+  if (controller.tx) {
+    tx_time_msec = controller.tx.reduce(function(prev, tx) {
+      var t = tx.time_msec || 0;
+      return prev + t;
+    }, 0);
+  }
+  rows.push([name + " transfer time", goog.string.subs("%s total (%s receiving, %s transmitting)", historian.time.formatDuration(rx_time_msec + tx_time_msec), historian.time.formatDuration(rx_time_msec), historian.time.formatDuration(tx_time_msec))]);
+  var powerMah = controller.power_mah;
+  if (powerMah) {
+    rows.push(["Power used by " + name.toLowerCase(), historian.deviceCapacity > 0 ? (100 * powerMah / historian.deviceCapacity).toFixed(2) + "%" : powerMah + " mAh"]);
+  }
+  return rows;
+};
+historian.appstats.displayAppNetworkInfo = function(network, wifi, wifi_controller, modem_controller, bt_controller, bt_misc) {
+  var section = $("#appNetworkInfoSection");
+  if (network || wifi || wifi_controller || modem_controller || bt_controller || bt_misc) {
+    section.show();
+    var bodyRows = [];
+    if (network) {
+      var mobileRx = network.mobile_bytes_rx || 0;
+      var mobileTx = network.mobile_bytes_tx || 0;
+      bodyRows.push(["Mobile data transferred", goog.string.subs("%s total (%s received, %s transmitted)", historian.utils.describeBytes(mobileRx + mobileTx), historian.utils.describeBytes(mobileRx), historian.utils.describeBytes(mobileTx))]);
+      var mobileRxBg = network.mobile_bytes_bg_rx || 0;
+      var mobileTxBg = network.mobile_bytes_bg_tx || 0;
+      bodyRows.push(["Mobile data transferred in the background", goog.string.subs("%s total (%s received, %s transmitted)", historian.utils.describeBytes(mobileRxBg + mobileTxBg), historian.utils.describeBytes(mobileRxBg), historian.utils.describeBytes(mobileTxBg))]);
+      var wifiRx = network.wifi_bytes_rx || 0;
+      var wifiTx = network.wifi_bytes_tx || 0;
+      bodyRows.push(["Wifi data transferred", goog.string.subs("%s total (%s received, %s transmitted)", historian.utils.describeBytes(wifiRx + wifiTx), historian.utils.describeBytes(wifiRx), historian.utils.describeBytes(wifiTx))]);
+      var wifiRxBg = network.wifi_bytes_bg_rx || 0;
+      var wifiTxBg = network.wifi_bytes_bg_tx || 0;
+      bodyRows.push(["Wifi data transferred in the background", goog.string.subs("%s total (%s received, %s transmitted)", historian.utils.describeBytes(wifiRxBg + wifiTxBg), historian.utils.describeBytes(wifiRxBg), historian.utils.describeBytes(wifiTxBg))]);
+      bodyRows.push(["Mobile packets transferred", goog.string.subs("%s total (%s received, %s transmitted)", network.mobile_packets_rx + network.mobile_packets_tx, network.mobile_packets_rx, network.mobile_packets_tx)]);
+      bodyRows.push(["Mobile packets transferred in the background", goog.string.subs("%s total (%s received, %s transmitted)", network.mobile_packets_bg_rx + network.mobile_packets_bg_tx, network.mobile_packets_bg_rx, network.mobile_packets_bg_tx)]);
+      bodyRows.push(["Wifi packets transferred", goog.string.subs("%s total (%s received, %s transmitted)", network.wifi_packets_rx + network.wifi_packets_tx, network.wifi_packets_rx, network.wifi_packets_tx)]);
+      bodyRows.push(["Wifi packets transferred in the background", goog.string.subs("%s total (%s received, %s transmitted)", network.wifi_packets_bg_rx + network.wifi_packets_bg_tx, network.wifi_packets_bg_rx, network.wifi_packets_bg_tx)]);
+      var row = ["Mobile active time", network.mobile_active_time_msec ? historian.time.formatDuration(network.mobile_active_time_msec) : ""];
+      row.title = "Amount of time the app kept the mobile radio active";
+      bodyRows.push(row);
+      bodyRows.push(["Mobile active count", network.mobile_active_count]);
+      var btRx = network.bt_bytes_rx || 0;
+      var btTx = network.bt_bytes_tx || 0;
+      if (btRx || btTx) {
+        bodyRows.push(["Bluetooth data transferred", goog.string.subs("%s total (%s received, %s transmitted)", historian.utils.describeBytes(btRx + btTx), historian.utils.describeBytes(btRx), historian.utils.describeBytes(btTx))]);
+      }
+      var mblWakeups = network.mobile_wakeup_count || 0;
+      var wfiWakeups = network.wifi_wakeup_count || 0;
+      if (mblWakeups) {
+        bodyRows.push(["Number of mobile radio wakeups", mblWakeups]);
+      }
+      if (wfiWakeups) {
+        bodyRows.push(["Number of wifi radio wakeups", wfiWakeups]);
+      }
+    }
+    if (wifi) {
+      bodyRows.push(["Full wifi lock time", wifi.full_wifi_lock_time_msec ? historian.time.formatDuration(wifi.full_wifi_lock_time_msec) : ""]);
+      if (historian.reportVersion >= 12) {
+        bodyRows.push(["Wifi scan count", wifi.scan_count]);
+      }
+      if (historian.reportVersion >= 21) {
+        bodyRows.push(["Wifi background scan count", wifi.scan_count_bg]);
+        bodyRows.push(["Wifi scan time", wifi.scan_actual_time_msec ? historian.time.formatDuration(wifi.scan_actual_time_msec) : ""]);
+      } else {
+        bodyRows.push([{value:"Wifi scan time", title:"Scan time split among apps performing wifi scans at the " + "same time."}, wifi.scan_time_msec ? historian.time.formatDuration(wifi.scan_time_msec) : ""]);
+      }
+      if (historian.reportVersion >= 14 && historian.reportVersion < 17) {
+        bodyRows.push(["Wifi idle time", wifi.idle_time_msec ? historian.time.formatDuration(wifi.idle_time_msec) : ""]);
+        var transmit_time_msec = 0;
+        if (wifi.rx_time_msec) {
+          transmit_time_msec += wifi.rx_time_msec;
+        }
+        if (wifi.tx_time_msec) {
+          transmit_time_msec += wifi.tx_time_msec;
+        }
+        bodyRows.push(["Wifi transfer time", goog.string.subs("%s total (%s receiving, %s transmitting)", historian.time.formatDuration(transmit_time_msec), wifi.rx_time_msec ? historian.time.formatDuration(wifi.rx_time_msec) : "", wifi.tx_time_msec ? historian.time.formatDuration(wifi.tx_time_msec) : "")]);
+      }
+    }
+    bodyRows = bodyRows.concat(historian.appstats.getControllerActivityDetails("Wifi", wifi_controller));
+    bodyRows = bodyRows.concat(historian.appstats.getControllerActivityDetails("Modem", modem_controller));
+    bodyRows = bodyRows.concat(historian.appstats.getControllerActivityDetails("Bluetooth", bt_controller));
+    if (bt_misc) {
+      bodyRows.push(["Bluetooth scanning", goog.string.subs("%s times for %s total", bt_misc.ble_scan_count ? bt_misc.ble_scan_count : 0, bt_misc.ble_scan_time_msec ? historian.time.formatDuration(bt_misc.ble_scan_time_msec) : "0s")]);
+    }
+    var table = historian.tables.createTable(null, bodyRows).addClass("no-paging no-ordering no-info no-header");
+    $("#appNetworkInfo").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppProcess = function(processes, states) {
+  var section = $("#appProcessSection");
+  if (processes && processes.length > 0 || states && historian.reportVersion >= 17) {
+    section.show();
+    $("#appProcess").empty();
+    if (states && historian.reportVersion >= 17) {
+      var bodyRows = [];
+      if (states.top_time_msec) {
+        bodyRows.push([{value:"Time spent on top", title:"The app would be visible to the user"}, historian.time.formatDuration(states.top_time_msec)]);
+      }
+      if (states.foreground_service_time_msec) {
+        bodyRows.push(["Time spent with a service running in the foreground", historian.time.formatDuration(states.foreground_service_time_msec)]);
+      }
+      if (states.top_sleeping_time_msec) {
+        bodyRows.push([{value:"Time spent on top while the device was sleeping", title:"Sleeping is mostly screen off, but also includes the the" + " time when the screen is on but the device has not yet been" + " unlocked."}, historian.time.formatDuration(states.top_sleeping_time_msec)]);
+      }
+      if (states.foreground_time_msec) {
+        bodyRows.push([{value:"Time spent running actively in the foreground", title:"This does not include time running as top, top sleeping," + " or with a service in the foreground"}, historian.time.formatDuration(states.foreground_time_msec)]);
+      }
+      if (states.background_time_msec) {
+        bodyRows.push(["Time spent running actively in the background", historian.time.formatDuration(states.background_time_msec)]);
+      }
+      if (states.cached_time_msec) {
+        bodyRows.push([{value:"Time spent cached", title:"There was some process running"}, historian.time.formatDuration(states.cached_time_msec)]);
+      }
+      var table = historian.tables.createTable(null, bodyRows).addClass("no-paging no-ordering no-info no-searching no-header");
+      $("#appProcess").append(table);
+      historian.tables.activateDataTable(table);
+      historian.tables.activateTableCopy(table);
+    }
+    if (processes && processes.length > 0 && (states && historian.reportVersion >= 17)) {
+      $("#appProcess").append("<br><h4>Processes:</h4>");
+    }
+    if (processes && processes.length > 0) {
+      processes.sort(function(a, b) {
+        return b.user_time_msec - a.user_time_msec || b.system_time_msec - a.system_time_msec || b.starts - a.starts;
+      });
+      var headRow = ["Process Name", {value:"User Time", title:"Total time spent executing in user code", classes:"duration"}, {value:"System Time", title:"Total time spent executing in system code", classes:"duration"}, {value:"Foreground Time", title:"CPU time spent while the process was in the foreground", classes:"duration"}, {value:"# Starts", title:"# times the process has been started"}, "# ANRs", "# Crashes"];
+      var bodyRows = goog.array.map(processes, function(process) {
+        return [process.name, process.user_time_msec ? historian.time.formatDuration(process.user_time_msec) : "", process.system_time_msec ? historian.time.formatDuration(process.system_time_msec) : "", process.foreground_time_msec ? historian.time.formatDuration(process.foreground_time_msec) : "", process.starts, process.anrs, process.crashes];
+      });
+      var table = historian.tables.createTable(headRow, bodyRows);
+      $("#appProcess").append(table);
+      historian.tables.activateDataTable(table);
+      historian.tables.activateTableCopy(table);
+    }
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppScheduledJob = function(scheduledJobs) {
+  var section = $("#appScheduledJobSection");
+  if (scheduledJobs && scheduledJobs.length > 0) {
+    section.show();
+    scheduledJobs.sort(function(a, b) {
+      return b.total_time_msec - a.total_time_msec || b.count - a.count;
+    });
+    var headRow = ["Job Name", {value:"Total Time", classes:"duration"}, "Count"];
+    var bodyRows = [];
+    for (var i = 0;i < scheduledJobs.length;i++) {
+      var j = scheduledJobs[i];
+      bodyRows.push([j.name, j.total_time_msec ? historian.time.formatDuration(j.total_time_msec) : "", j.count]);
+    }
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appScheduledJob").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppSensor = function(sensors) {
+  var section = $("#appSensorSection");
+  if (sensors && sensors.length > 0) {
+    section.show();
+    sensors.sort(function(a, b) {
+      return b.TotalTimeMs - a.TotalTimeMs || b.Count - a.Count;
+    });
+    var headRow = ["Sensor", {value:"Total Time", classes:"duration"}, "Count"];
+    var bodyRows = [];
+    for (var i = 0;i < sensors.length;i++) {
+      var s = sensors[i];
+      var name = s.Name;
+      if (s.Type) {
+        name += goog.string.subs(" (%s)", s.Type);
+      }
+      bodyRows.push([name, s.TotalTimeMs ? historian.time.formatDuration(s.TotalTimeMs) : "", s.Count]);
+    }
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appSensor").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppSync = function(syncs) {
+  var section = $("#appSyncSection");
+  if (syncs && syncs.length > 0) {
+    section.show();
+    syncs.sort(function(a, b) {
+      return b.total_time_msec - a.total_time_msec || b.count - a.count;
+    });
+    var headRow = ["Sync Name", {value:"Total Time", classes:"duration"}, "Count"];
+    var bodyRows = [];
+    for (var i = 0;i < syncs.length;i++) {
+      var s = syncs[i];
+      bodyRows.push([s.name, s.total_time_msec ? historian.time.formatDuration(s.total_time_msec) : "", s.count]);
+    }
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appSync").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppUserActivity = function(ua) {
+  var section = $("#appUserActivitySection");
+  if (ua && ua.length > 0) {
+    section.show();
+    ua.sort(function(a, b) {
+      return b.Count - a.Count;
+    });
+    var headRow = ["Name", "Count"];
+    var bodyRows = [];
+    for (var i = 0;i < ua.length;i++) {
+      var a = ua[i];
+      bodyRows.push([a.Type, a.Count]);
+    }
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appUserActivity").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppWakelock = function(wakelocks) {
+  var section = $("#appWakelockSection");
+  if (wakelocks && wakelocks.length > 0) {
+    section.show();
+    wakelocks.sort(function(a, b) {
+      return b.full_time_msec - a.full_time_msec || b.partial_total_duration_msec - a.partial_total_duration_msec || b.partial_time_msec - a.partial_time_msec || b.window_time_msec - a.window_time_msec || b.full_count - a.full_count || b.partial_count - a.partial_count || b.window_count - a.window_count;
+    });
+    var partialTimeHeader = "Minimum total partial Time";
+    var partialTimeTitle = "Lower bound of the total time held holding a " + "partial wake lock";
+    if (historian.reportVersion >= 21) {
+      partialTimeHeader = "Total Partial Time";
+      partialTimeTitle = "Total time held holding the partial wake lock";
+    }
+    var headRow = ["Wakelock Name", {value:"Full Time", title:"Time held holding a full wake lock", classes:"duration"}, {value:"Full Count", title:"Number of full wake locks held"}, {value:partialTimeHeader, title:partialTimeTitle, classes:"duration"}, {value:"Partial Count", title:"Number of partial wake locks held"}, {value:"Window Time", title:"Time held holding a window wake lock", classes:"duration"}, {value:"Window Count", title:"Number of window wake locks held"}];
+    var bodyRows = [];
+    for (var i = 0;i < wakelocks.length;i++) {
+      var w = wakelocks[i];
+      var pt = w.partial_time_msec ? historian.time.formatDuration(w.partial_time_msec) : "";
+      if (historian.reportVersion >= 20) {
+        var cur = w.partial_current_duration_msec ? goog.string.subs("\nDuration of wakelock held when the report was taken: %s", historian.time.formatDuration(w.partial_current_duration_msec)) : "";
+        var maxFormat = w.partial_max_duration_msec ? historian.time.formatDuration(w.partial_max_duration_msec) : "";
+        var ptVal = w.partial_max_duration_msec > w.partial_time_msec ? maxFormat : pt;
+        if (historian.reportVersion >= 21) {
+          ptVal = historian.time.formatDuration(w.partial_total_duration_msec || 0);
+        }
+        pt = {value:ptVal, title:goog.string.subs("Longest individual wakelock duration: %s%s", maxFormat, cur)};
+      }
+      var row = [w.name, w.full_time_msec ? historian.time.formatDuration(w.full_time_msec) : "", w.full_count, pt, w.partial_count, w.window_time_msec ? historian.time.formatDuration(w.window_time_msec) : "", w.window_count];
+      bodyRows.push(row);
+    }
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appWakelock").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayAppWakeupAlarm = function(alarms) {
+  var section = $("#appWakeupAlarmSection");
+  if (alarms && alarms.length > 0) {
+    section.show();
+    alarms.sort(function(a, b) {
+      return b.count - a.count;
+    });
+    var headRow = ["Wakeup Alarm Name", {value:"Count", title:"Number of times the wakeup alarm fired"}];
+    var bodyRows = goog.array.map(alarms, function(alarm) {
+      return [alarm.name, alarm.count];
+    });
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#appWakeupAlarm").empty().append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  } else {
+    section.hide();
+    section.next(".sliding").hide();
+  }
+};
+historian.appstats.displayApp = function(appUid) {
+  $(".noAppSelected").css("display", "none");
+  $("#selectedAppStats").css("display", "");
+  var app = historian.appstats.appStats[appUid];
+  var bodyRows = [];
+  bodyRows.push(["Application", app.RawStats.name]);
+  if (app.RawStats.version_name) {
+    bodyRows.push(["Version Name", app.RawStats.version_name]);
+  }
+  bodyRows.push(["Version Code", app.RawStats.version_code]);
+  bodyRows.push(["UID", app.RawStats.uid]);
+  if (app.DevicePowerPrediction) {
+    bodyRows.push(["Device estimated power use", goog.string.subs("%s%", app.DevicePowerPrediction.toFixed(2))]);
+  }
+  if (app.RawStats.foreground) {
+    bodyRows.push(["Foreground", goog.string.subs("%s times over %s", app.RawStats.foreground.count, historian.time.formatDuration(app.RawStats.foreground.total_time_msec))]);
+  }
+  if (app.RawStats.vibrator) {
+    bodyRows.push(["Vibrator use", goog.string.subs("%s times over %s", app.RawStats.vibrator.count, historian.time.formatDuration(app.RawStats.vibrator.total_time_msec))]);
+  }
+  if (app.RawStats.cpu) {
+    bodyRows.push(["CPU user time", historian.time.formatDuration(app.RawStats.cpu.user_time_ms)]);
+    bodyRows.push(["CPU system time", historian.time.formatDuration(app.RawStats.cpu.system_time_ms)]);
+    bodyRows.push(["Device estimated power use due to CPU usage", goog.string.subs("%s%", app.CPUPowerPrediction.toFixed(2))]);
+  }
+  if (app.RawStats.apk) {
+    bodyRows.push(["Total number of wakeup alarms", app.RawStats.apk.wakeups]);
+  }
+  if (app.RawStats.audio) {
+    bodyRows.push(["Audio", goog.string.subs("%s times for a total duration of %s", app.RawStats.audio.count, historian.time.formatDuration(app.RawStats.audio.total_time_msec))]);
+  }
+  if (app.RawStats.camera) {
+    bodyRows.push(["Camera", goog.string.subs("%s times for a total duration of %s", app.RawStats.camera.count, historian.time.formatDuration(app.RawStats.camera.total_time_msec))]);
+  }
+  if (app.RawStats.flashlight) {
+    bodyRows.push(["Flashlight", goog.string.subs("%s times for a total duration of %s", app.RawStats.flashlight.count, historian.time.formatDuration(app.RawStats.flashlight.total_time_msec))]);
+  }
+  if (app.RawStats.video) {
+    bodyRows.push(["Video", goog.string.subs("%s times for a total duration of %s", app.RawStats.video.count, historian.time.formatDuration(app.RawStats.video.total_time_msec))]);
+  }
+  var table = historian.tables.createTable(null, bodyRows).addClass("no-paging no-ordering no-info no-searching no-header");
+  $("#miscSummary").empty().append(table);
+  historian.tables.activateDataTable(table);
+  historian.tables.activateTableCopy(table);
+  historian.appstats.displayAppChild(app.RawStats.name, app.RawStats.child);
+  historian.appstats.displayAppApk(app.RawStats.apk);
+  historian.appstats.displayAppNetworkInfo(app.RawStats.network, app.RawStats.wifi, app.RawStats.wifi_controller, app.RawStats.modem_controller, app.RawStats.bluetooth_controller, app.RawStats.bluetooth_misc);
+  historian.appstats.displayAppProcess(app.RawStats.process, app.RawStats.state_time);
+  historian.appstats.displayAppScheduledJob(app.RawStats.scheduled_job);
+  historian.appstats.displayAppSensor(app.Sensor);
+  historian.appstats.displayAppSync(app.RawStats.sync);
+  historian.appstats.displayAppUserActivity(app.UserActivity);
+  historian.appstats.displayAppWakelock(app.RawStats.wakelock);
+  historian.appstats.displayAppWakeupAlarm(app.RawStats.wakeup_alarm);
+};
+historian.appstats.showNoSelection = function() {
+  $(".noAppSelected").css("display", "block");
+  $("#selectedAppStats").css("display", "none");
+};
+historian.appstats.getValue = function(stat, field) {
+  var parts = field.split(".");
+  var ret;
+  var start;
+  if (parts.length > 0 && parts[0] !== "") {
+    ret = stat.RawStats;
+    start = 0;
+  } else {
+    ret = stat;
+    start = 1;
+  }
+  for (var i = start;i < parts.length;i++) {
+    var f = parts[i];
+    if (f in ret) {
+      ret = ret[f];
+    } else {
+      if (Array.isArray(ret)) {
+        return ret.reduce(function(prev, cur) {
+          for (var j = i;j < parts.length;j++) {
+            var g = parts[j];
+            if (g in cur) {
+              cur = cur[g];
+            } else {
+              return prev;
+            }
+          }
+          return prev + cur;
+        }, 0);
+      } else {
+        return;
+      }
+    }
+  }
+  return ret;
+};
+historian.appstats.sortAppSelector_ = function() {
+  var selection = $(historian.appstats.APP_SORTER_ID_).val();
+  var selected = $(historian.appstats.APP_SELECTOR_ID_).val();
+  historian.appstats.appOptions.sort(function(a, b) {
+    var x = historian.appstats.getValue(a.stat, (selection));
+    var y = historian.appstats.getValue(b.stat, (selection));
+    if (!x && !y) {
+      return 0;
+    }
+    if (!y) {
+      return typeof x === "string" ? 1 : -1;
+    } else {
+      if (!x) {
+        return typeof y === "string" ? -1 : 1;
+      }
+    }
+    if (typeof x === "string") {
+      if (x === y) {
+        return 0;
+      }
+      return x > y ? 1 : -1;
+    }
+    return y - x;
+  });
+  $(historian.appstats.APP_SELECTOR_ID_).empty().append("<option></option>");
+  for (var i = 0;i < historian.appstats.appOptions.length;i++) {
+    $(historian.appstats.APP_SELECTOR_ID_).append(historian.appstats.appOptions[i].option);
+  }
+  if (selected) {
+    $(historian.appstats.APP_SELECTOR_ID_).val((selected));
+  }
+};
+historian.appstats.showSortedAppTable_ = function() {
+  var selectedOp = $(historian.appstats.APP_SORTER_ID_ + " :selected");
+  var selection = selectedOp.val();
+  var displayName = selectedOp.text();
+  var section = $("#sorted-apps-section");
+  var tocID = "#" + historian.utils.toValidID("toc-sorted-apps-section");
+  if (displayName === "Name") {
+    section.hide();
+    section.next(".sliding").hide();
+    $(tocID).hide();
+    return;
+  }
+  section.show();
+  $("#sorted-apps-section-title").text("Sorted by " + displayName + ":");
+  var statClass = selectedOp.data("type");
+  var headRow = ["Name", "Uid", {value:displayName, classes:statClass}];
+  var bodyRows = [];
+  for (var i = 0;i < historian.appstats.appOptions.length;i++) {
+    var appOption = historian.appstats.appOptions[i];
+    var raw = appOption.stat.RawStats;
+    var val = historian.appstats.getValue(appOption.stat, (selection));
+    if (!val) {
+      continue;
+    }
+    switch(statClass) {
+      case "duration":
+        val = historian.time.formatDuration((val));
+        break;
+      case "percentage":
+        val = goog.string.subs("%s%", val.toFixed(2));
+        break;
+    }
+    bodyRows.push([raw.name, raw.uid, val]);
+  }
+  $("#sorted-apps").empty();
+  if (bodyRows.length === 0) {
+    $("#sorted-apps").append("<p>No data found</p>");
+  } else {
+    var table = historian.tables.createTable(headRow, bodyRows);
+    $("#sorted-apps").append(table);
+    historian.tables.activateDataTable(table);
+    historian.tables.activateTableCopy(table);
+  }
+  $(tocID).show();
+  $(tocID).text("Sorted by " + displayName);
+  historian.tables.jumpToTable(historian.tables.Panes.SYSTEM, "#sorted-apps-section", true);
+};
+historian.appstats.initialize = function(stats) {
+  var appStats = {};
+  var appOptions = [];
+  for (var i = 0;i < stats.length;i++) {
+    var uid = (stats[i].RawStats.uid);
+    appStats[uid] = stats[i];
+    appOptions.push({stat:stats[i], option:$("<option></option>").val(uid.toString()).html(stats[i].RawStats.name + " (Uid: " + uid + ")")});
+  }
+  historian.appstats.appStats = appStats;
+  historian.appstats.appOptions = appOptions;
+  $(historian.appstats.APP_SELECTOR_ID_).select2({placeholder:"Choose an application", allowClear:true, dropdownAutoWidth:true});
+  $(historian.appstats.APP_SORTER_ID_).select2({dropdownAutoWidth:true});
+  $(historian.appstats.APP_SORTER_ID_).change(function(event) {
+    historian.appstats.sortAppSelector_();
+    historian.appstats.showSortedAppTable_();
+  });
+  historian.displaySelectedApp();
+};
+goog.provide("goog.functions");
+goog.functions.constant = function(retValue) {
+  return function() {
+    return retValue;
+  };
+};
+goog.functions.FALSE = goog.functions.constant(false);
+goog.functions.TRUE = goog.functions.constant(true);
+goog.functions.NULL = goog.functions.constant(null);
+goog.functions.identity = function(opt_returnValue, var_args) {
+  return opt_returnValue;
+};
+goog.functions.error = function(message) {
+  return function() {
+    throw new Error(message);
+  };
+};
+goog.functions.fail = function(err) {
+  return function() {
+    throw err;
+  };
+};
+goog.functions.lock = function(f, opt_numArgs) {
+  opt_numArgs = opt_numArgs || 0;
+  return function() {
+    var self = (this);
+    return f.apply(self, Array.prototype.slice.call(arguments, 0, opt_numArgs));
+  };
+};
+goog.functions.nth = function(n) {
+  return function() {
+    return arguments[n];
+  };
+};
+goog.functions.partialRight = function(fn, var_args) {
+  var rightArgs = Array.prototype.slice.call(arguments, 1);
+  return function() {
+    var self = (this);
+    var newArgs = Array.prototype.slice.call(arguments);
+    newArgs.push.apply(newArgs, rightArgs);
+    return fn.apply(self, newArgs);
+  };
+};
+goog.functions.withReturnValue = function(f, retValue) {
+  return goog.functions.sequence(f, goog.functions.constant(retValue));
+};
+goog.functions.equalTo = function(value, opt_useLooseComparison) {
+  return function(other) {
+    return opt_useLooseComparison ? value == other : value === other;
+  };
+};
+goog.functions.compose = function(fn, var_args) {
+  var functions = arguments;
+  var length = functions.length;
+  return function() {
+    var self = (this);
+    var result;
+    if (length) {
+      result = functions[length - 1].apply(self, arguments);
+    }
+    for (var i = length - 2;i >= 0;i--) {
+      result = functions[i].call(self, result);
+    }
+    return result;
+  };
+};
+goog.functions.sequence = function(var_args) {
+  var functions = arguments;
+  var length = functions.length;
+  return function() {
+    var self = (this);
+    var result;
+    for (var i = 0;i < length;i++) {
+      result = functions[i].apply(self, arguments);
+    }
+    return result;
+  };
+};
+goog.functions.and = function(var_args) {
+  var functions = arguments;
+  var length = functions.length;
+  return function() {
+    var self = (this);
+    for (var i = 0;i < length;i++) {
+      if (!functions[i].apply(self, arguments)) {
+        return false;
+      }
+    }
+    return true;
+  };
+};
+goog.functions.or = function(var_args) {
+  var functions = arguments;
+  var length = functions.length;
+  return function() {
+    var self = (this);
+    for (var i = 0;i < length;i++) {
+      if (functions[i].apply(self, arguments)) {
+        return true;
+      }
+    }
+    return false;
+  };
+};
+goog.functions.not = function(f) {
+  return function() {
+    var self = (this);
+    return !f.apply(self, arguments);
+  };
+};
+goog.functions.create = function(constructor, var_args) {
+  var temp = function() {
+  };
+  temp.prototype = constructor.prototype;
+  var obj = new temp;
+  constructor.apply(obj, Array.prototype.slice.call(arguments, 1));
+  return obj;
+};
+goog.define("goog.functions.CACHE_RETURN_VALUE", true);
+goog.functions.cacheReturnValue = function(fn) {
+  var called = false;
+  var value;
+  return function() {
+    if (!goog.functions.CACHE_RETURN_VALUE) {
+      return fn();
+    }
+    if (!called) {
+      value = fn();
+      called = true;
+    }
+    return value;
+  };
+};
+goog.functions.once = function(f) {
+  var inner = f;
+  return function() {
+    if (inner) {
+      var tmp = inner;
+      inner = null;
+      tmp();
+    }
+  };
+};
+goog.functions.debounce = function(f, interval, opt_scope) {
+  var timeout = 0;
+  return (function(var_args) {
+    goog.global.clearTimeout(timeout);
+    var args = arguments;
+    timeout = goog.global.setTimeout(function() {
+      f.apply(opt_scope, args);
+    }, interval);
+  });
+};
+goog.functions.throttle = function(f, interval, opt_scope) {
+  var timeout = 0;
+  var shouldFire = false;
+  var args = [];
+  var handleTimeout = function() {
+    timeout = 0;
+    if (shouldFire) {
+      shouldFire = false;
+      fire();
+    }
+  };
+  var fire = function() {
+    timeout = goog.global.setTimeout(handleTimeout, interval);
+    f.apply(opt_scope, args);
+  };
+  return (function(var_args) {
+    args = arguments;
+    if (!timeout) {
+      fire();
+    } else {
+      shouldFire = true;
+    }
+  });
+};
+goog.functions.rateLimit = function(f, interval, opt_scope) {
+  var timeout = 0;
+  var handleTimeout = function() {
+    timeout = 0;
+  };
+  return (function(var_args) {
+    if (!timeout) {
+      timeout = goog.global.setTimeout(handleTimeout, interval);
+      f.apply(opt_scope, arguments);
+    }
+  });
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.historianV2Logs");
+  goog.module.declareLegacyNamespace();
+  exports.Log;
+  var Sources = {BATTERY_HISTORY:"Battery History", BROADCASTS_LOG:"Broadcasts", EVENT_LOG:"Event", KERNEL_DMESG:"Kernel Dmesg", KERNEL_TRACE:"Kernel Trace", LAST_LOGCAT:"Last Logcat", POWER_MONITOR:"Power Monitor", SYSTEM_LOG:"System", RADIIO_LOG:"Radio", METRICS_LOG:"Metrics", CRASH_LOG:"Crash", MAIN_LOG:"Main", WEARABLE:"Wearable", GENERATED:"Generated", CUSTOM:"Custom Group", HEADING:"Heading"};
+  var Extent;
+  exports.getExtent = function(logToExtent, logs) {
+    return logs.reduce(function(maxExtent, log) {
+      var curExtent = logToExtent[log];
+      return curExtent && maxExtent ? {min:Math.min(curExtent.min, maxExtent.min), max:Math.max(curExtent.max, maxExtent.max)} : curExtent || maxExtent;
+    }, null);
+  };
+  exports.Sources = Sources;
+  exports.Extent = Extent;
+  return exports;
+});
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.constants");
+  goog.module.declareLegacyNamespace();
+  exports.Elements = {LEVEL_SELECT:".line-overlay-metrics"};
+  exports.NOT_FOUND = -1;
+  exports.WIDTH = 0;
+  exports.HEIGHT = 1;
+  exports.NUM_SCREEN_DIMENSIONS = 2;
+  exports.TRANSITION_DURATION = 250;
+  exports.UNKNOWN_TIME = -1;
+  return exports;
+});
+goog.provide("historian.metrics");
+goog.provide("historian.metrics.Csv");
+goog.provide("historian.metrics.DataHasher");
+goog.provide("historian.metrics.GroupProperties");
+goog.require("historian.constants");
+goog.require("historian.historianV2Logs");
+goog.require("historian.time");
+historian.metrics.GroupProperties;
+historian.metrics.KERNEL_UPTIME_WITH_USERSPACE = 2;
+historian.metrics.KERNEL_UPTIME_NO_USERSPACE = 1;
+historian.metrics.KERNEL_UPTIME = "Kernel only uptime";
+historian.metrics.ERROR_TYPE = "error";
+historian.metrics.UNAVAILABLE_TYPE = "unavailable";
+historian.metrics.ROC_SUFFIX = " (Rate of change)";
+historian.metrics.Csv = {BATTERY_LEVEL:"Battery Level", BRIGHTNESS:"Brightness", COULOMB_CHARGE:"Coulomb charge", POWER_MONITOR:"Power Monitor (mA)", POWER_MONITOR_MW:"Power Monitor (mW)", POWER_MONITOR_MAH:"Power Monitor (cumulative mAh)", POWER_MONITOR_MA_MW_GROUP:"Power Monitor mA / mW [group]", POWER_MONITOR_MA_MAH_GROUP:"Power Monitor mA / cumulative mAh [group]", TEMPERATURE:"Temperature", VOLTAGE:"Voltage", CHARGING_STATUS:"Charging status", DATA_CONNECTION:"Mobile network type", HEALTH:"Health", 
+IDLE_MODE_ON:"Doze", PHONE_STATE:"Phone state", PLUG_TYPE:"Plug", SIGNAL_STRENGTH:"Mobile signal strength", WIFI_SIGNAL_STRENGTH:"Wifi signal strength", WIFI_SUPPLICANT:"Wifi supplicant", AUDIO:"Audio", BLE_SCANNING:"BLE scanning", CAMERA:"Camera", CHARGING_ON:"Charging on", CPU_RUNNING:"CPU running", DEVICE_ACTIVE:"Device active", FLASHLIGHT:"Flashlight on", GPS_ON:"GPS", LOW_POWER_MODE:"Battery Saver", MOBILE_RADIO_ON:"Mobile radio active", PHONE_IN_CALL:"Phone call", PHONE_SCANNING:"Phone scanning", 
+PLUGGED:"Plugged", REBOOT:"Reboot", SCREEN_ON:"Screen", SENSOR_ON:"Sensor", SIGNIFICANT_MOTION:"Significant motion", VIDEO:"Video", WIFI_FULL_LOCK:"Wifi full lock", WIFI_MULTICAST_ON:"Wifi multicast", WIFI_ON:"Wifi on", WIFI_RADIO:"Wifi radio", WIFI_RUNNING:"Wifi running", WIFI_SCAN:"Wifi scan", ACTIVE_PROCESS:"Active process", APPLICATION_PROCESSOR_WAKEUP:"App Processor wakeup", CONNECTIVITY:"Network connectivity", FOREGROUND_PROCESS:"Foreground process", LONG_WAKELOCK:"Long Wakelocks", PACKAGE_ACTIVE:"Package active", 
+PACKAGE_INACTIVE:"Package inactive", PACKAGE_INSTALL:"Package install", PACKAGE_UNINSTALL:"Package uninstall", SCHEDULED_JOB:"JobScheduler", SYNC_APP:"SyncManager", TMP_WHITE_LIST:"Temp White List", TOP_APPLICATION:"Top app", WAKE_LOCK_HELD:"Partial wakelock", WAKELOCK_IN:"Wakelock_in", KERNEL_WAKESOURCE:"Kernel Wakesource", BACKGROUND_COMPILATION:"dex2oat", BATTERY_TEST_UTIL:"BatteryTestUtil", BLUETOOTH_SCAN:"Bluetooth Scan", CHOREOGRAPHER_SKIPPED:"Choreographer (skipped frames)", CRASHES:"Crashes", 
+GC_PAUSE_BACKGROUND_PARTIAL:"GC Pause - Background (partial)", GC_PAUSE_BACKGROUND_STICKY:"GC Pause - Background (sticky)", GC_PAUSE_FOREGROUND:"GC Pause - Foreground", GC_PAUSE:"GC Pause", LOGCAT_MISC:"Logcat misc", NATIVE_CRASHES:"Native crash", STRICT_MODE_VIOLATION:"StrictMode policy violation", AM_PROC:"Activity Manager Proc", AM_LOW_MEMORY_ANR:"AM Low Memory / ANR", DVM_LOCK_SAMPLE:"Long dvm_lock_sample", AM_PROC_START:"AM Proc Start", AM_PROC_DIED:"AM Proc Died", AM_LOW_MEMORY:"AM Low Memory", 
+AM_ANR:"ANR", CONFIGURATION_CHANGED:"configuration_changed", CPU:"cpu", BOOT_PROGRESS_AMS_READY:"boot_progress_ams_ready", BOOT_PROGRESS_ENABLE_SCREEN:"boot_progress_enable_screen", AM_FINISH_ACTIVITY:"am_finish_activity", AM_TASK_TO_FRONT:"am_task_to_front", AM_NEW_INTENT:"am_new_intent", AM_CREATE_TASK:"am_create_task", AM_CREATE_ACTIVITY:"am_create_activity", AM_RESTART_ACTIVITY:"am_restart_activity", AM_RESUME_ACTIVITY:"am_resume_activity", AM_ACTIVITY_LAUNCH_TIME:"am_activity_launch_time", AM_PROC_BOUND:"am_proc_bound", 
+AM_FAILED_TO_PAUSE:"am_failed_to_pause", AM_PAUSE_ACTIVITY:"am_pause_activity", AM_PROC_BAD:"am_proc_bad", AM_PROC_GOOD:"am_proc_good", AM_DESTROY_ACTIVITY:"am_destroy_activity", AM_RELAUNCH_RESUME_ACTIVITY:"am_relaunch_resume_activity", AM_RELAUNCH_ACTIVITY:"am_relaunch_activity", AM_ON_PAUSED_CALLED:"am_on_paused_called", AM_ON_RESUME_CALLED:"am_on_resume_called", AM_KILL:"am_kill", AM_BROADCAST_DISCARD_FILTER:"am_broadcast_discard_filter", AM_BROADCAST_DISCARD_APP:"am_broadcast_discard_app", AM_CREATE_SERVICE:"am_create_service", 
+AM_DESTROY_SERVICE:"am_destroy_service", AM_PROCESS_CRASHED_TOO_MUCH:"am_process_crashed_too_much", AM_DROP_PROCESS:"am_drop_process", AM_SERVICE_CRASHED_TOO_MUCH:"am_service_crashed_too_much", AM_SCHEDULE_SERVICE_RESTART:"am_schedule_service_restart", AM_PROVIDER_LOST_PROCESS:"am_provider_lost_process", AM_PROCESS_START_TIMEOUT:"am_process_start_timeout", AM_CRASH:"am_crash", AM_WTF:"am_wtf", AM_SWITCH_USER:"am_switch_user", AM_ACTIVITY_FULLY_DRAWN_TIME:"am_activity_fully_drawn_time", AM_SET_RESUMED_ACTIVITY:"am_set_resumed_activity", 
+AM_FOCUSED_STACK:"am_focused_stack", AM_PRE_BOOT:"am_pre_boot", AM_MEMINFO:"am_meminfo", AM_PSS:"am_pss", AM_STOP_ACTIVITY:"am_stop_activity", AM_ON_STOP_CALLED:"am_on_stop_called", AM_MEM_FACTOR:"am_mem_factor", SYSUI_VIEW_VISIBILITY:"sysui_view_visibility", SYSUI_ACTION:"sysui_action", SYSUI_COUNT:"sysui_count", SYSUI_HISTOGRAM:"sysui_histogram", APP_TRANSITIONS:"App Transitions (sysui_action)", ACTIVE_BROADCAST_FOREGROUND:"Active Broadcast (foreground)", ACTIVE_BROADCAST_BACKGROUND:"Active Broadcast (background)", 
+BROADCAST_ENQUEUE_FOREGROUND:"Broadcast Enqueue (foreground)", BROADCAST_DISPATCH_FOREGROUND:"Broadcast Dispatch (foreground)", BROADCAST_ENQUEUE_BACKGROUND:"Broadcast Enqueue (background)", BROADCAST_DISPATCH_BACKGROUND:"Broadcast Dispatch (background)", LOW_MEMORY_KILLER:"Low memory killer", SELINUX_DENIAL:"SELinux denial", APP_CPU_USAGE:"Highest App CPU Usage", LOW_POWER_STATE:"Low Power State", WEARABLE_RPC:"Wearable RPC", WEARABLE_TRANSPORT:"Wearable Transport", SCREEN_OFF_DISCHARGE_GROUP:"Screen Off Discharge Rate [group]", 
+SCREEN_OFF_DISCHARGE:"Screen Off Discharge Rate", SCREEN_OFF_DISCHARGE_AVG:"Screen Off Discharge Rate Averaged", JAW_FISH:"JawFish"};
+historian.metrics.Headings = {ACTIVE_BROADCASTS:"Active Broadcasts", HISTORICAL_BROADCASTS:"Historical Broadcasts", MEMORY:"Memory", PERFORMANCE:"Performance"};
+var $jscomp$compprop0 = {};
+historian.metrics.EventLogProperties = ($jscomp$compprop0[historian.metrics.Csv.CONFIGURATION_CHANGED] = [{colName:"Config mask", unit:5}], $jscomp$compprop0[historian.metrics.Csv.CPU] = [{colName:"Total", unit:6}, {colName:"User", unit:6}, {colName:"System", unit:6}, {colName:"Iowait", unit:6}, {colName:"Irq", unit:6}, {colName:"Softirq", unit:6}], $jscomp$compprop0[historian.metrics.Csv.BOOT_PROGRESS_AMS_READY] = [{colName:"Time", unit:3}], $jscomp$compprop0[historian.metrics.Csv.BOOT_PROGRESS_ENABLE_SCREEN] = 
+[{colName:"Time", unit:3}], $jscomp$compprop0[historian.metrics.Csv.AM_FINISH_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_TASK_TO_FRONT] = [{colName:"User", unit:5}, {colName:"Task", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_NEW_INTENT] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}, 
+{colName:"Action"}, {colName:"MIME Type"}, {colName:"URI"}, {colName:"Flags", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_CREATE_TASK] = [{colName:"User", unit:5}, {colName:"Task ID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_CREATE_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}, {colName:"Action"}, {colName:"MIME Type"}, {colName:"URI"}, {colName:"Flags", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_RESTART_ACTIVITY] = 
+[{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_RESUME_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_ANR] = [{colName:"User", unit:5}, {colName:"Pid", unit:5}, {colName:"Package Name"}, {colName:"Flags", unit:5}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_ACTIVITY_LAUNCH_TIME] = 
+[{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Component Name"}, {colName:"Time", unit:3}, {colName:"Total Time", unit:3}], $jscomp$compprop0[historian.metrics.Csv.AM_PROC_BOUND] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"Process Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_PROC_DIED] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"Process Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_FAILED_TO_PAUSE] = [{colName:"User", unit:5}, 
+{colName:"Token", unit:5}, {colName:"Wanting to pause"}, {colName:"Currently pausing"}], $jscomp$compprop0[historian.metrics.Csv.AM_PAUSE_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_PROC_START] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"UID", unit:5}, {colName:"Process Name"}, {colName:"Type"}, {colName:"Component"}], $jscomp$compprop0[historian.metrics.Csv.AM_PROC_BAD] = [{colName:"User", 
+unit:5}, {colName:"UID", unit:5}, {colName:"Process Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_PROC_GOOD] = [{colName:"User", unit:5}, {colName:"UID", unit:5}, {colName:"Process Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_LOW_MEMORY] = [{colName:"Num Processes", unit:1}], $jscomp$compprop0[historian.metrics.Csv.AM_DESTROY_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_RELAUNCH_RESUME_ACTIVITY] = 
+[{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_RELAUNCH_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Task ID", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_ON_PAUSED_CALLED] = [{colName:"User", unit:5}, {colName:"Component Name"}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_ON_RESUME_CALLED] = [{colName:"User", 
+unit:5}, {colName:"Component Name"}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_KILL] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"Process Name"}, {colName:"OomAdj", unit:5}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_BROADCAST_DISCARD_FILTER] = [{colName:"User", unit:5}, {colName:"Broadcast", unit:5}, {colName:"Action"}, {colName:"Receiver Number", unit:1}, {colName:"BroadcastFilter", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_BROADCAST_DISCARD_APP] = 
+[{colName:"User", unit:5}, {colName:"Broadcast", unit:5}, {colName:"Action"}, {colName:"Receiver Number", unit:1}, {colName:"App"}], $jscomp$compprop0[historian.metrics.Csv.AM_CREATE_SERVICE] = [{colName:"User", unit:5}, {colName:"Service Record", unit:5}, {colName:"Name"}, {colName:"UID", unit:5}, {colName:"PID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_DESTROY_SERVICE] = [{colName:"User", unit:5}, {colName:"Service Record", unit:5}, {colName:"PID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_PROCESS_CRASHED_TOO_MUCH] = 
+[{colName:"User", unit:5}, {colName:"Name"}, {colName:"PID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_DROP_PROCESS] = [{colName:"PID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_SERVICE_CRASHED_TOO_MUCH] = [{colName:"User", unit:5}, {colName:"Crash Count", unit:1}, {colName:"Component Name"}, {colName:"PID", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_SCHEDULE_SERVICE_RESTART] = [{colName:"User", unit:5}, {colName:"Component Name"}, {colName:"Time", unit:3}], $jscomp$compprop0[historian.metrics.Csv.AM_PROVIDER_LOST_PROCESS] = 
+[{colName:"User", unit:5}, {colName:"Package Name"}, {colName:"UID", unit:5}, {colName:"Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_PROCESS_START_TIMEOUT] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"UID", unit:5}, {colName:"Process Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_CRASH] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"Process Name"}, {colName:"Flags", unit:5}, {colName:"Exception"}, {colName:"Message"}, {colName:"File"}, {colName:"Line", 
+unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_WTF] = [{colName:"User", unit:5}, {colName:"PID", unit:5}, {colName:"Process Name"}, {colName:"Flags", unit:5}, {colName:"Tag"}, {colName:"Message"}], $jscomp$compprop0[historian.metrics.Csv.AM_SWITCH_USER] = [{colName:"Id", unit:5}], $jscomp$compprop0[historian.metrics.Csv.AM_ACTIVITY_FULLY_DRAWN_TIME] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Component Name"}, {colName:"Time", unit:3}], $jscomp$compprop0[historian.metrics.Csv.AM_SET_RESUMED_ACTIVITY] = 
+[{colName:"User", unit:5}, {colName:"Component Name"}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_FOCUSED_STACK] = [{colName:"User", unit:5}, {colName:"Focused Stack Id", unit:5}, {colName:"Last Focused Stack Id", unit:5}, {colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_PRE_BOOT] = [{colName:"User", unit:5}, {colName:"Package"}], $jscomp$compprop0[historian.metrics.Csv.AM_MEMINFO] = [{colName:"Cached", unit:2}, {colName:"Free", unit:2}, {colName:"Zram", unit:2}, 
+{colName:"Kernel", unit:2}, {colName:"Native", unit:2}], $jscomp$compprop0[historian.metrics.Csv.AM_PSS] = [{colName:"Pid", unit:5}, {colName:"UID", unit:5}, {colName:"Process Name"}, {colName:"Pss", unit:2}, {colName:"Uss", unit:2}, {colName:"SwapPss", unit:2}], $jscomp$compprop0[historian.metrics.Csv.AM_STOP_ACTIVITY] = [{colName:"User", unit:5}, {colName:"Token", unit:5}, {colName:"Component Name"}], $jscomp$compprop0[historian.metrics.Csv.AM_ON_STOP_CALLED] = [{colName:"User", unit:5}, {colName:"Component Name"}, 
+{colName:"Reason"}], $jscomp$compprop0[historian.metrics.Csv.AM_MEM_FACTOR] = [{colName:"Current", unit:5}, {colName:"Previous", unit:5}], $jscomp$compprop0[historian.metrics.Csv.SYSUI_VIEW_VISIBILITY] = [{colName:"Category", unit:5}, {colName:"Visible", unit:6}], $jscomp$compprop0[historian.metrics.Csv.SYSUI_ACTION] = [{colName:"Category", unit:5}, {colName:"Value"}], $jscomp$compprop0[historian.metrics.Csv.SYSUI_COUNT] = [{colName:"Name"}, {colName:"Increment"}], $jscomp$compprop0[historian.metrics.Csv.SYSUI_HISTOGRAM] = 
+[{colName:"Name"}, {colName:"Bucket", unit:1}], $jscomp$compprop0);
+historian.metrics.makeGroupProperties = function(source, groups) {
+  return groups.map(function(name) {
+    return {source:source, name:name};
+  });
+};
+historian.metrics.BATTERY_HISTORY_ORDER = [].concat(historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, [historian.metrics.Csv.REBOOT, historian.metrics.Csv.CPU_RUNNING, historian.metrics.Csv.APPLICATION_PROCESSOR_WAKEUP]), {source:historian.historianV2Logs.Sources.GENERATED, name:historian.metrics.KERNEL_UPTIME}, historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, [historian.metrics.Csv.WAKELOCK_IN, historian.metrics.Csv.WAKE_LOCK_HELD, 
+historian.metrics.Csv.LONG_WAKELOCK]), {source:historian.historianV2Logs.Sources.KERNEL_TRACE, name:historian.metrics.Csv.KERNEL_WAKESOURCE}, historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, [historian.metrics.Csv.SCREEN_ON, historian.metrics.Csv.TOP_APPLICATION]), historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.CUSTOM, [historian.metrics.Csv.AM_PROC, historian.metrics.Csv.AM_LOW_MEMORY_ANR, historian.metrics.Csv.CRASHES]), historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, 
+[historian.metrics.Csv.BRIGHTNESS, historian.metrics.Csv.LOW_POWER_MODE, historian.metrics.Csv.IDLE_MODE_ON, historian.metrics.Csv.DEVICE_ACTIVE, historian.metrics.Csv.SIGNIFICANT_MOTION, historian.metrics.Csv.SCHEDULED_JOB, historian.metrics.Csv.SYNC_APP, historian.metrics.Csv.TMP_WHITE_LIST, historian.metrics.Csv.PHONE_IN_CALL, historian.metrics.Csv.GPS_ON, historian.metrics.Csv.SENSOR_ON]), {source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.BLUETOOTH_SCAN}, historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, 
+[historian.metrics.Csv.BLE_SCANNING, historian.metrics.Csv.PHONE_SCANNING, historian.metrics.Csv.PHONE_STATE, historian.metrics.Csv.CONNECTIVITY, historian.metrics.Csv.DATA_CONNECTION, historian.metrics.Csv.MOBILE_RADIO_ON, historian.metrics.Csv.SIGNAL_STRENGTH, historian.metrics.Csv.WIFI_FULL_LOCK, historian.metrics.Csv.WIFI_SCAN, historian.metrics.Csv.WIFI_SUPPLICANT, historian.metrics.Csv.WIFI_RADIO, historian.metrics.Csv.WIFI_SIGNAL_STRENGTH, historian.metrics.Csv.WIFI_MULTICAST_ON, historian.metrics.Csv.WIFI_RUNNING, 
+historian.metrics.Csv.WIFI_ON, historian.metrics.Csv.AUDIO, historian.metrics.Csv.FLASHLIGHT, historian.metrics.Csv.CAMERA, historian.metrics.Csv.VIDEO, historian.metrics.Csv.FOREGROUND_PROCESS, historian.metrics.Csv.PACKAGE_INSTALL, historian.metrics.Csv.PACKAGE_UNINSTALL, historian.metrics.Csv.PACKAGE_ACTIVE, historian.metrics.Csv.PACKAGE_INACTIVE, historian.metrics.Csv.BATTERY_LEVEL, historian.metrics.Csv.COULOMB_CHARGE, historian.metrics.Csv.TEMPERATURE, historian.metrics.Csv.PLUGGED, historian.metrics.Csv.CHARGING_ON]), 
+{source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.BATTERY_TEST_UTIL}, historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.WEARABLE, [historian.metrics.Csv.WEARABLE_RPC, historian.metrics.Csv.WEARABLE_TRANSPORT]));
+historian.metrics.BATTERY_HISTORY_HIDDEN = [].concat({source:historian.historianV2Logs.Sources.POWER_MONITOR, name:historian.metrics.Csv.POWER_MONITOR}, historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.BATTERY_HISTORY, [historian.metrics.Csv.BRIGHTNESS, historian.metrics.Csv.CHARGING_STATUS, historian.metrics.Csv.DEVICE_ACTIVE, historian.metrics.Csv.HEALTH, historian.metrics.Csv.PACKAGE_ACTIVE, historian.metrics.Csv.PACKAGE_INACTIVE, historian.metrics.Csv.PLUG_TYPE, historian.metrics.Csv.TMP_WHITE_LIST, 
+historian.metrics.Csv.VOLTAGE]), {source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.BACKGROUND_COMPILATION});
+historian.metrics.getSeriesKey = function(name) {
+  for (var key in historian.metrics.Csv) {
+    if (name == historian.metrics.Csv[key]) {
+      return key;
+    }
+  }
+  return undefined;
+};
+historian.metrics.levelSummaryCsv = {PLUGGED:"PluggedIn", SCREEN_ON:"ScreenOn", MOBILE_RADIO_ON:"MobileRadioOn", WIFI_ON:"WifiOn", CPU_RUNNING:"CPURunning", GPS_ON:"GpsOn", SENSOR_ON:"SensorOn", WIFI_SCAN:"WifiScan", WIFI_FULL_LOCK:"WifiFullLock", WIFI_RADIO:"WifiRadio", WIFI_RUNNING:"WifiRunning", WIFI_MULTICAST_ON:"WifiMulticastOn", AUDIO:"AudioOn", CAMERA:"CameraOn", VIDEO:"VideoOn", LOW_POWER_MODE:"LowPowerModeOn", FLASHLIGHT:"FlashlightOn", CHARGING_ON:"ChargingOn", PHONE_IN_CALL:"PhoneCall", 
+PHONE_SCANNING:"PhoneScan", BLE_SCANNING:"BLEScan"};
+historian.metrics.getLevelSummaryDimensionKey = function(name) {
+  for (var key in historian.metrics.levelSummaryCsv) {
+    if (name == historian.metrics.levelSummaryCsv[key]) {
+      return key;
+    }
+  }
+  return undefined;
+};
+var $jscomp$compprop1 = {};
+historian.metrics.levelGroupBucketDuration = ($jscomp$compprop1[historian.metrics.Csv.AM_PROC] = historian.time.MSECS_IN_MIN, $jscomp$compprop1);
+historian.metrics.isBuckettedLevelGroup = function(groupName) {
+  return groupName in historian.metrics.levelGroupBucketDuration;
+};
+var $jscomp$compprop2 = {};
+historian.metrics.expectedStrings = ($jscomp$compprop2[historian.metrics.Csv.CHARGING_STATUS] = ["?", "n", "d", "c", "f"], $jscomp$compprop2[historian.metrics.Csv.DATA_CONNECTION] = ["none", "1xrtt", "cdma", "edge", "ehrpd", "evdo_0", "evdo_a", "evdo_b", "gprs", "hsdpa", "hspa", "hspap", "hsupa", "iden", "lte", "umts", "other", "unknown"], $jscomp$compprop2[historian.metrics.Csv.HEALTH] = ["?", "g", "h", "d", "v", "c", "f"], $jscomp$compprop2[historian.metrics.Csv.IDLE_MODE_ON] = ["???", "off", "light", 
+"full"], $jscomp$compprop2[historian.metrics.Csv.PHONE_STATE] = ["off", "em", "out", "in"], $jscomp$compprop2[historian.metrics.Csv.PLUG_TYPE] = ["n", "w", "u", "a"], $jscomp$compprop2[historian.metrics.Csv.SIGNAL_STRENGTH] = ["none", "poor", "moderate", "good", "great"], $jscomp$compprop2[historian.metrics.Csv.WIFI_SIGNAL_STRENGTH] = ["none", "poor", "moderate", "good", "great"], $jscomp$compprop2[historian.metrics.Csv.WIFI_SUPPLICANT] = ["inv", "dsc", "dis", "inact", "scan", "auth", "ascing", "asced", 
+"4-way", "group", "compl", "dorm", "uninit"], $jscomp$compprop2);
+historian.metrics.isDiscontinuousLevelGroup = function(groupName) {
+  return historian.metrics.isBuckettedLevelGroup(groupName) || groupName in historian.metrics.expectedStrings || groupName == historian.metrics.Csv.BRIGHTNESS;
+};
+historian.metrics.metricsToAggregate = {};
+historian.metrics.METRICS_TO_AGGREGATE_ = [historian.metrics.Csv.ACTIVE_PROCESS, historian.metrics.Csv.APP_TRANSITIONS, historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND, historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND, historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND, historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND, historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND, historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND, historian.metrics.Csv.CONNECTIVITY, historian.metrics.Csv.FOREGROUND_PROCESS, 
+historian.metrics.Csv.KERNEL_WAKESOURCE, historian.metrics.Csv.LONG_WAKELOCK, historian.metrics.Csv.SCHEDULED_JOB, historian.metrics.Csv.SYNC_APP, historian.metrics.Csv.WAKELOCK_IN, historian.metrics.Csv.WEARABLE_TRANSPORT];
+historian.metrics.appSpecificMetrics = {};
+historian.metrics.APP_SPECIFIC_METRICS_ = [historian.metrics.Csv.APPLICATION_PROCESSOR_WAKEUP, historian.metrics.Csv.SYNC_APP, historian.metrics.Csv.FOREGROUND_PROCESS, historian.metrics.Csv.LONG_WAKELOCK, historian.metrics.Csv.WAKELOCK_IN, historian.metrics.Csv.TOP_APPLICATION, historian.metrics.Csv.SCHEDULED_JOB, historian.metrics.Csv.TMP_WHITE_LIST, historian.metrics.Csv.PACKAGE_INSTALL, historian.metrics.Csv.PACKAGE_UNINSTALL, historian.metrics.Csv.PACKAGE_ACTIVE, historian.metrics.Csv.PACKAGE_INACTIVE, 
+historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND, historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND, historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND, historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND, historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND, historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND, historian.metrics.Csv.AM_PROC_START, historian.metrics.Csv.AM_PROC_DIED, historian.metrics.Csv.AM_ANR, historian.metrics.Csv.BLUETOOTH_SCAN, historian.metrics.Csv.CHOREOGRAPHER_SKIPPED, historian.metrics.Csv.CRASHES, 
+historian.metrics.Csv.DVM_LOCK_SAMPLE, historian.metrics.Csv.NATIVE_CRASHES, historian.metrics.Csv.STRICT_MODE_VIOLATION];
+historian.metrics.unreliableMetrics = {};
+historian.metrics.UNRELIABLE_METRICS_ = {17:[historian.metrics.Csv.AUDIO]};
+historian.metrics.renderAsCircles_ = {};
+historian.metrics.RENDER_AS_CIRCLES_ = [historian.metrics.Csv.BACKGROUND_COMPILATION, historian.metrics.Csv.BLUETOOTH_SCAN, historian.metrics.Csv.CHOREOGRAPHER_SKIPPED, historian.metrics.Csv.CRASHES, historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL, historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY, historian.metrics.Csv.GC_PAUSE_FOREGROUND, historian.metrics.Csv.LOW_MEMORY_KILLER, historian.metrics.Csv.NATIVE_CRASHES, historian.metrics.Csv.SELINUX_DENIAL, historian.metrics.Csv.STRICT_MODE_VIOLATION];
+historian.metrics.renderAsCircles = function(series) {
+  if (series.name == historian.metrics.Csv.APP_TRANSITIONS) {
+    return false;
+  }
+  return series.name in historian.metrics.renderAsCircles_ || series.type == historian.metrics.ERROR_TYPE || series.source == historian.historianV2Logs.Sources.EVENT_LOG;
+};
+historian.metrics.logcatMetrics = {};
+historian.metrics.LOGCAT_METRICS_ = [historian.metrics.Csv.CRASHES, historian.metrics.Csv.BLUETOOTH_SCAN];
+var $jscomp$compprop3 = {};
+historian.metrics.thresholdImportant = ($jscomp$compprop3[historian.metrics.Csv.AM_PSS] = 200 * 1024 * 1024, $jscomp$compprop3[historian.metrics.Csv.DVM_LOCK_SAMPLE] = 400, $jscomp$compprop3[historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL] = 6, $jscomp$compprop3[historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY] = 6, $jscomp$compprop3[historian.metrics.Csv.GC_PAUSE_FOREGROUND] = 3, $jscomp$compprop3);
+historian.metrics.instantMetrics = {};
+historian.metrics.INSTANT_METRICS_ = [historian.metrics.Csv.APPLICATION_PROCESSOR_WAKEUP, historian.metrics.Csv.BACKGROUND_COMPILATION, historian.metrics.Csv.BATTERY_LEVEL, historian.metrics.Csv.CHOREOGRAPHER_SKIPPED, historian.metrics.Csv.CRASHES, historian.metrics.Csv.NATIVE_CRASHES, historian.metrics.Csv.SIGNIFICANT_MOTION, historian.metrics.Csv.DEVICE_ACTIVE, historian.metrics.Csv.DVM_LOCK_SAMPLE, historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL, historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY, 
+historian.metrics.Csv.GC_PAUSE_FOREGROUND, historian.metrics.Csv.LOW_MEMORY_KILLER, historian.metrics.Csv.PACKAGE_INSTALL, historian.metrics.Csv.PACKAGE_UNINSTALL, historian.metrics.Csv.PACKAGE_ACTIVE, historian.metrics.Csv.PACKAGE_INACTIVE, historian.metrics.Csv.SELINUX_DENIAL, historian.metrics.Csv.STRICT_MODE_VIOLATION, historian.metrics.Csv.WEARABLE_RPC];
+historian.metrics.decodeSystemUiEvent = function(id) {
+  return historian.metrics.systemUiDecoder_ && id in historian.metrics.systemUiDecoder_ ? historian.metrics.systemUiDecoder_[id] : id;
+};
+historian.metrics.descriptors = {};
+historian.metrics.initMetrics = function(systemUiDecoder) {
+  historian.metrics.systemUiDecoder_ = systemUiDecoder;
+  historian.metrics.METRICS_TO_AGGREGATE_.forEach(function(m) {
+    historian.metrics.metricsToAggregate[m] = true;
+  });
+  historian.metrics.APP_SPECIFIC_METRICS_.forEach(function(m) {
+    historian.metrics.appSpecificMetrics[m] = true;
+  });
+  for (var rv in historian.metrics.UNRELIABLE_METRICS_) {
+    rv = Number(rv);
+    if (historian.reportVersion >= rv) {
+      continue;
+    }
+    historian.metrics.UNRELIABLE_METRICS_[rv].forEach(function(m) {
+      historian.metrics.unreliableMetrics[m] = true;
+    });
+  }
+  historian.metrics.RENDER_AS_CIRCLES_.forEach(function(m) {
+    historian.metrics.renderAsCircles_[m] = true;
+  });
+  historian.metrics.LOGCAT_METRICS_.forEach(function(m) {
+    historian.metrics.logcatMetrics[m] = true;
+  });
+  historian.metrics.INSTANT_METRICS_.forEach(function(m) {
+    historian.metrics.instantMetrics[m] = true;
+  });
+  historian.metrics.descriptors[historian.metrics.Csv.BACKGROUND_COMPILATION] = "dex2oat indicates background compilation is occurring. This can " + "occur when the Play Store is installing updates, an OTA is " + "occurring, or an app is loading a dex file that has not yet been " + "compiled";
+  historian.metrics.descriptors[historian.metrics.Csv.WAKE_LOCK_HELD] = "Userspace wakelocks prevent the CPU from sleeping. This may point " + "out problems with applications or services holding wakelocks too " + "frequently, or may be a result of errors encountered performing " + "operations normally expected to complete quickly, such as network " + "sync operations. Some wakelocks are intentionally held for " + "relatively long times to prevent the system from sleeping during " + "activities such as screen off audio playback.\n\n" + 
+  "Only the first app to acquire the wakelock is shown. Please see the " + "system stats Userspace Wakelocks table for absolute numbers.\n\n" + "You can also enable full wakelock reporting:\n" + "adb shell dumpsys batterystats --enable full-wake-history";
+  historian.metrics.descriptors[historian.metrics.Csv.LONG_WAKELOCK] = "Wakelocks are currently logged as being held for a long time if they " + "have been held for more than a minute. The time shown here is the " + "total amount of time the wakelock was held.";
+  historian.metrics.descriptors[historian.metrics.KERNEL_UPTIME] = "Time when the CPU is running but there is no userspace wakelock held " + "is attributed to kernel only uptime. This metric is generated by " + "comparing CPU running and Userspace wakelock events and is not " + "present in the battery history log.";
+};
+historian.metrics.isAggregatedMetric = function(name) {
+  return name in historian.metrics.metricsToAggregate;
+};
+historian.metrics.typedMetricName = function(type, name) {
+  switch(type) {
+    case historian.metrics.ERROR_TYPE:
+      return name + " [Error]";
+    case historian.metrics.UNAVAILABLE_TYPE:
+      return name + ": no data";
+    default:
+      return name;
+  }
+};
+historian.metrics.baseMetric = function(type, name) {
+  var lastIndex = historian.constants.NOT_FOUND;
+  switch(type) {
+    case historian.metrics.ERROR_TYPE:
+      lastIndex = name.lastIndexOf(" ");
+      break;
+    case historian.metrics.UNAVAILABLE_TYPE:
+      lastIndex = name.lastIndexOf(":");
+      break;
+  }
+  return lastIndex == historian.constants.NOT_FOUND ? name : name.substring(0, lastIndex);
+};
+historian.metrics.hasDuration = function(seriesName) {
+  return seriesName != historian.metrics.Csv.WAKE_LOCK_HELD && seriesName != historian.metrics.Csv.SCREEN_ON && seriesName != historian.metrics.KERNEL_UPTIME && !(seriesName in historian.metrics.instantMetrics);
+};
+historian.metrics.isSelectableAsLevel = function(group) {
+  var t = group.series[0].type;
+  return historian.metrics.isDiscontinuousLevelGroup(group.name) || group.series.length == 1 && (t == "int" || t == "float");
+};
+historian.metrics.hash = function(properties) {
+  return properties.source + properties.name;
+};
+historian.metrics.DataHasher = function() {
+  this.data_ = {};
+};
+historian.metrics.DataHasher.prototype.add = function(data) {
+  var hash = historian.metrics.hash(data);
+  if (!(hash in this.data_)) {
+    this.data_[hash] = data;
+  }
+};
+historian.metrics.DataHasher.prototype.get = function(logSource, name) {
+  var hash = historian.metrics.hash({source:logSource, name:name});
+  return hash in this.data_ ? this.data_[hash] : null;
+};
+historian.metrics.DataHasher.prototype.contains = function(logSource, name) {
+  var hash = historian.metrics.hash({source:logSource, name:name});
+  return hash in this.data_;
+};
+historian.metrics.DataHasher.prototype.getAll = function() {
+  var series = [];
+  for (var hash in this.data_) {
+    series.push(this.data_[hash]);
+  }
+  return series;
+};
+historian.metrics.DataHasher.prototype["delete"] = function(logSource, name) {
+  delete this.data_[historian.metrics.hash({source:logSource, name:name})];
+};
+historian.metrics.DataHasher.prototype.getBatteryHistoryData = function(name) {
+  return this.get(historian.historianV2Logs.Sources.BATTERY_HISTORY, name);
+};
+historian.metrics.isScreenOffDischargeMetric = function(name) {
+  switch(name.replace(historian.metrics.ROC_SUFFIX, "")) {
+    case historian.metrics.Csv.SCREEN_OFF_DISCHARGE_GROUP:
+    case historian.metrics.Csv.SCREEN_OFF_DISCHARGE:
+    case historian.metrics.Csv.SCREEN_OFF_DISCHARGE_AVG:
+      return true;
+    default:
+      return false;
+  }
+};
+goog.provide("historian.color");
+goog.require("goog.asserts");
+goog.require("goog.functions");
+goog.require("goog.string");
+goog.require("historian.historianV2Logs");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.time");
+historian.color.colorMap_ = {};
+historian.color.colorMap_[historian.metrics.Csv.BATTERY_LEVEL] = goog.functions.constant("blue");
+historian.color.colorMap_[historian.metrics.Csv.JAW_FISH] = goog.functions.constant("blue");
+historian.color.colorMap_["level"] = goog.functions.constant("blue");
+historian.color.colorMap_["status"] = goog.functions.constant("blue");
+historian.color.colorMap_["temp"] = goog.functions.constant("blue");
+historian.color.colorMap_["vbat"] = goog.functions.constant("blue");
+historian.color.colorMap_["ibat"] = goog.functions.constant("blue");
+historian.color.colorMap_["vbus"] = goog.functions.constant("blue");
+historian.color.colorMap_["chr_type"] = goog.functions.constant("blue");
+historian.color.colorMap_["iusb_lim"] = goog.functions.constant("blue");
+historian.color.colorMap_["ibat_lim"] = goog.functions.constant("blue");
+historian.color.colorMap_["ui_soc"] = goog.functions.constant("blue");
+historian.color.colorMap_["soc"] = goog.functions.constant("blue");
+historian.color.colorMap_["c_soc"] = goog.functions.constant("blue");
+historian.color.colorMap_["v_soc"] = goog.functions.constant("blue");
+historian.color.colorMap_["vc_mode"] = goog.functions.constant("blue");
+historian.color.colorMap_["vc_dfff"] = goog.functions.constant("blue");
+historian.color.colorMap_["quse"] = goog.functions.constant("blue");
+historian.color.colorMap_[historian.metrics.Csv.CRASHES] = goog.functions.constant("red");
+historian.color.colorMap_[historian.metrics.Csv.NATIVE_CRASHES] = goog.functions.constant("black");
+historian.color.colorMap_[historian.metrics.Csv.DVM_LOCK_SAMPLE] = goog.functions.constant("black");
+historian.color.colorMap_[historian.metrics.Csv.SELINUX_DENIAL] = goog.functions.constant("black");
+historian.color.colorMap_[historian.metrics.Csv.STRICT_MODE_VIOLATION] = goog.functions.constant("red");
+historian.color.colorMap_[historian.metrics.Csv.CHOREOGRAPHER_SKIPPED] = goog.functions.constant("red");
+historian.color.colorMap_[historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL] = goog.functions.constant("orange");
+historian.color.colorMap_[historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY] = goog.functions.constant("red");
+historian.color.colorMap_[historian.metrics.Csv.GC_PAUSE_FOREGROUND] = goog.functions.constant("maroon");
+historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND] = d3.scaleThreshold().domain([1000, 5000]).range(["orange", "maroon", "black"]);
+historian.color.colorMap_[historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND] = historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND];
+historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND] = historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND];
+historian.color.colorMap_[historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND] = historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND];
+historian.color.colorMap_[historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND] = historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND];
+historian.color.colorMap_[historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND] = historian.color.colorMap_[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND];
+historian.color.colorMap_[historian.metrics.Csv.BRIGHTNESS] = d3.scaleOrdinal().domain([0, 1, 2, 3, 4]).range(["#addeed", "#415094", "#2c2782", "#060424", "black"]);
+historian.color.colorMap_[historian.metrics.Csv.AM_PROC_START] = goog.functions.constant("green");
+historian.color.colorMap_[historian.metrics.Csv.AM_PROC_DIED] = goog.functions.constant("red");
+historian.color.colorMap_[historian.metrics.Csv.AM_LOW_MEMORY] = goog.functions.constant("orange");
+historian.color.colorMap_[historian.metrics.Csv.AM_ANR] = goog.functions.constant("black");
+historian.color.colorMap_[historian.metrics.Csv.LOW_MEMORY_KILLER] = goog.functions.constant("orange");
+historian.color.colorMap_[historian.metrics.Csv.PHONE_SCANNING] = goog.functions.constant("#251dcc");
+historian.color.colorMap_[historian.metrics.Csv.APP_TRANSITIONS] = d3.scaleOrdinal().domain(["Warm process start", "Cold process start", "Unknown"]).range(["orange", "lightblue", "grey"]);
+historian.color.colorMap_[historian.metrics.Csv.BACKGROUND_COMPILATION] = d3.scaleOrdinal().domain(["Compilation", "Verification", "Other"]).range(["red", "orange", "grey"]);
+historian.color.colorMap_[historian.metrics.Csv.CONNECTIVITY] = d3.scaleOrdinal().domain(["TYPE_NONE", "TYPE_MOBILE", "TYPE_WIFI", "TYPE_MOBILE_MMS", "TYPE_MOBILE_SUPL", "TYPE_MOBILE_DUN", "TYPE_MOBILE_HIPRI", "TYPE_WIMAX", "TYPE_BLUETOOTH", "TYPE_DUMMY", "TYPE_ETHERNET", "TYPE_MOBILE_FOTA", "TYPE_MOBILE_IMS", "TYPE_MOBILE_CBS", "TYPE_WIFI_P2P", "TYPE_MOBILE_IA", "TYPE_EMERGENCY", "TYPE_PROXY", "TYPE_VPN"]).range(["#ffffff", "#1610c4", "#8ac1ff", "#ffd48a", "#ff9a8a", "#ff749b", "#99ff74", "#6d10c4", 
+"#3dd1ca", "#808080", "#2f3838", "#f2ff00", "#99cc66", "#333366", "#006666", "#ff3300", "#990033", "#ff00ff", "#c99765"]);
+historian.color.colorMap_[historian.metrics.Csv.DATA_CONNECTION] = d3.scaleOrdinal().domain(["none", "1xrtt", "cdma", "edge", "ehrpd", "evdo_0", "evdo_a", "evdo_b", "gprs", "hsdpa", "hspa", "hspap", "hsupa", "iden", "lte", "umts", "other", "unknown"]).range(["white", "#a1abe6", "#a1d4e6", "#a1e6cd", "#e6a1ba", "#d7a1e6", "#d7a1e6", "#d7a1e6", "#63ff52", "#ff5263", "#ff9d52", "#527aff", "#c7e6a1", "#22a369", "black", "#42b7bd", "#fecdab", "#d15e81"]);
+historian.color.colorMap_[historian.metrics.Csv.PHONE_STATE] = d3.scaleOrdinal().domain(["in", "out", "off"]).range(["black", "orange", "darkblue"]);
+historian.color.colorMap_[historian.metrics.Csv.MOBILE_RADIO_ON] = d3.scaleOrdinal().domain(["true"]).range(["#fa531b"]);
+historian.color.colorMap_[historian.metrics.Csv.CPU_RUNNING] = goog.functions.constant("black");
+historian.color.colorMap_[historian.metrics.KERNEL_UPTIME] = d3.scaleOrdinal().domain([historian.metrics.KERNEL_UPTIME_WITH_USERSPACE, historian.metrics.KERNEL_UPTIME_NO_USERSPACE]).range(["black", "red"]);
+historian.color.colorMap_[historian.metrics.Csv.SCREEN_ON] = d3.scaleOrdinal().domain(["true"]).range(["red"]);
+historian.color.colorMap_[historian.metrics.Csv.GPS_ON] = d3.scaleOrdinal().domain(["true"]).range(["red"]);
+historian.color.colorMap_[historian.metrics.Csv.IDLE_MODE_ON] = d3.scaleOrdinal().domain(["off", "light", "full", "???"]).range(["white", "orange", "blue", "black"]);
+historian.color.colorMap_[historian.metrics.Csv.SIGNAL_STRENGTH] = d3.scaleOrdinal().domain(["none", "poor", "moderate", "good", "great"]).range(["white", "red", "orange", "yellow", "green"]);
+historian.color.colorMap_[historian.metrics.Csv.WIFI_SIGNAL_STRENGTH] = d3.scaleOrdinal().domain(["none", "poor", "moderate", "good", "great"]).range(["white", "red", "orange", "yellow", "green"]);
+historian.color.colorMap_[historian.metrics.Csv.TEMPERATURE] = d3.scaleLinear().domain([0, 20, 30, 45, 100]).range(["white", "#ffebcd", "#e2a76f", "red", "black"]);
+historian.color.colorMap_[historian.metrics.Csv.WIFI_SUPPLICANT] = d3.scaleOrdinal().domain(["asced", "ascing", "auth", "compl", "dsc", "dorm", "4-way", "group", "inact", "dis", "inv", "scan", "uninit"]).range(["#6AA121", "#5820a1", "#800000", "#008080", "#666664", "#b6b6b4", "#79baec", "#2b65ec", "#fbbbbb9", "#7f525D", "#990012", "#e9ab17", "red"]);
+historian.color.colorMap_[historian.metrics.Csv.SYNC_APP] = function() {
+  var scale = d3.scaleOrdinal().domain([0, 1, 2]).range(["white", "#ff6816", "#16a2ff"]);
+  return function(value) {
+    if (value > 2) {
+      return scale(2);
+    }
+    return scale(value);
+  };
+}();
+historian.color.colorMap_[historian.metrics.Csv.WAKE_LOCK_HELD] = goog.functions.constant("#A4D3EE");
+historian.color.colorMap_[historian.metrics.Csv.WAKELOCK_IN] = function() {
+  var scale = d3.scaleOrdinal().domain([0, 1, 2, 3, 4, 5]).range(["white", "orange", "red", "green", "blue", "black"]);
+  return function(value) {
+    if (value > 5) {
+      return scale(5);
+    }
+    return scale(value);
+  };
+}();
+historian.color.colorMap_[historian.metrics.Csv.WEARABLE_RPC] = d3.scaleOrdinal().domain(["direct", "cloud", "exception"]).range(["green", "blue", "red"]);
+historian.color.error_ = goog.functions.constant("red");
+historian.color.valueTextMap_ = {};
+historian.color.valueTextMap_[historian.metrics.Csv.BRIGHTNESS] = {0:"dark", 1:"dim", 2:"medium", 3:"light", 4:"bright"};
+historian.color.valueTextMap_[historian.metrics.Csv.CHARGING_STATUS] = {"c":"charging", "d":"discharging", "n":"not charging", "f":"full"};
+historian.color.valueTextMap_[historian.metrics.Csv.HEALTH] = {"?":"unknown", "c":"cold", "d":"dead", "g":"good", "h":"overheat", "f":"failure", "v":"over-voltage"};
+historian.color.valueTextMap_[historian.metrics.Csv.PLUG_TYPE] = {"a":"ac", "n":"none", "u":"usb", "w":"wireless"};
+historian.color.valueTextMap_[historian.metrics.Csv.WIFI_SUPPLICANT] = {"asced":"ASSOCIATED", "ascing":"ASSOCIATING", "auth":"AUTHENTICATING", "compl":"COMPLETED", "dsc":"DISCONNECTED", "dorm":"DORMANT", "4-way":"FOUR_WAY_HANDSHAKE", "group":"GROUP_HANDSHAKE", "inact":"INACTIVE", "dis":"INTERFACE_DISABLED", "inv":"INVALID", "scan":"SCANNING", "uninit":"UNINITIALIZED"};
+historian.color.valueFormatter = function(metric, v, opt_shortForm) {
+  switch(metric) {
+    case historian.metrics.KERNEL_UPTIME:
+      if (typeof v == "number") {
+        if (v == historian.metrics.KERNEL_UPTIME_WITH_USERSPACE) {
+          v = "The corresponding CPU running event intersects with" + " a userspace wakelock event";
+        } else {
+          if (v == historian.metrics.KERNEL_UPTIME_NO_USERSPACE) {
+            v = "The corresponding CPU running event only has kernel uptime";
+          }
+        }
+      }
+      return {value:v};
+    case historian.metrics.Csv.TEMPERATURE:
+      var fahrenheit = v * 9 / 5 + 32;
+      var text = goog.string.subs("%s \u00b0C (%s \u00b0F)", goog.string.htmlEscape(v.toFixed(1)), goog.string.htmlEscape(fahrenheit.toFixed(1)));
+      return {value:text, classes:"temperature"};
+    case historian.metrics.Csv.COULOMB_CHARGE:
+      return {value:goog.string.subs("%s mAh", v)};
+    case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+    case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+    case historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND:
+    case historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND:
+    case historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND:
+    case historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND:
+      return {value:historian.time.formatDuration((v))};
+    default:
+      if (metric in historian.metrics.expectedStrings && typeof v == "number") {
+        var idx = parseInt(v, 10);
+        var values = historian.metrics.expectedStrings[metric];
+        if (idx < values.length) {
+          v = values[idx];
+        }
+      }
+      if ((typeof v == "string" || typeof v == "number") && metric in historian.color.valueTextMap_ && !opt_shortForm) {
+        var formatted = historian.color.valueTextMap_[metric][v];
+        if (formatted) {
+          return {value:formatted};
+        }
+      }
+  }
+  return {value:v};
+};
+historian.color.graphLineColors_ = ["black", "red", "yellow", "pink", "green", "orange", "blue", "brown", "silver", "purple"];
+historian.color.getLineColor = function(i) {
+  goog.asserts.assert(i >= 0);
+  return historian.color.graphLineColors_[i % historian.color.graphLineColors_.length];
+};
+historian.color.generateSeriesColors = function(groups) {
+  var color = d3.scaleOrdinal(d3.schemeCategory20c);
+  groups.getAll().forEach(function(group) {
+    group.series.forEach(function(s) {
+      if (s.type == historian.metrics.ERROR_TYPE) {
+        s.color = historian.color.error_;
+      } else {
+        if (s.name in historian.color.colorMap_) {
+          s.color = historian.color.colorMap_[s.name];
+        } else {
+          if (s.source == historian.historianV2Logs.Sources.EVENT_LOG) {
+            s.color = goog.functions.constant("green");
+          } else {
+            if (s.type == "string" || s.type == "service") {
+              s.color = d3.scaleOrdinal(d3.schemeCategory20c);
+            } else {
+              if (s.type == "bool") {
+                s.color = goog.functions.constant("green");
+              } else {
+                if (s.type == "int" || s.type == "float") {
+                  var extent = d3.extent(s.values, function(d) {
+                    return d.value;
+                  });
+                  s.color = d3.scaleLinear().domain([extent[0], extent[1]]).range(["#FFFFFF", color(s.name)]);
+                } else {
+                  s.color = goog.functions.constant("black");
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+};
+goog.provide("historian.Context");
+goog.require("historian.color");
+goog.require("historian.constants");
+goog.require("historian.historianV2Logs");
+goog.require("historian.time");
+historian.Context = function(container, xExtent, yDomain, barData, levelData, zoomHandler, location, panel) {
+  this.panel_ = panel;
+  this.container_ = container;
+  this.graph = container.find(".graph");
+  var xDomainSpan = xExtent.max - xExtent.min;
+  var xDomainMargin = xDomainSpan * 0.05;
+  this.xExtent_ = xExtent;
+  this.xDomain_ = [xExtent.min - xDomainMargin, xExtent.max + xDomainMargin];
+  this.zoomTransform_ = d3.zoomIdentity;
+  this.graph.children().remove();
+  this.graph.append(container.find(".svg-content svg").clone());
+  var svgPattern = this.graph.find("svg pattern");
+  svgPattern.attr("id", svgPattern.attr("id") + "-" + container.attr("id"));
+  this.svg = d3.select(this.graph[0]).select("svg");
+  this.svgSize = [0, 0];
+  this.visSize = [0, 0];
+  this.getSizes_();
+  this.xScaleUntransformed_ = d3.scaleUtc().domain(this.xDomain_.map(function(unix) {
+    return new Date(unix);
+  })).range([0, this.visSize[historian.constants.WIDTH]]);
+  this.xScale = this.xScaleUntransformed_;
+  this.yScale = d3.scaleLinear().domain([yDomain.min, yDomain.max]).range([this.visSize[historian.constants.HEIGHT], 0]);
+  this.barData_ = barData;
+  this.levelData_ = levelData;
+  this.location = location;
+  this.xAxis_ = d3.axisBottom(this.xScale);
+  if (this.location) {
+    var defaultTickFormatter = this.xScale.tickFormat();
+    this.xAxis_.tickFormat(function(date) {
+      var offsetMs = moment(date).tz(this.location).utcOffset() * historian.time.SECS_IN_MIN * historian.time.MSECS_IN_SEC;
+      return defaultTickFormatter(new Date(date.getTime() + offsetMs));
+    }.bind(this));
+  }
+  this.yAxis_ = d3.axisRight(this.yScale);
+  var formattedInts = function(d) {
+    var config = this.levelData_.getConfig();
+    return Number.isInteger(d) ? historian.color.valueFormatter(config.name, d, config.ticksShortForm).value : "";
+  }.bind(this);
+  this.yAxis_.tickFormat(function(d) {
+    var config = this.levelData_.getConfig();
+    if (config.ticksAsFormattedInts) {
+      return formattedInts(d);
+    } else {
+      if (Number.isInteger(d)) {
+        return d;
+      } else {
+        return d3.format(".1f")(d);
+      }
+    }
+  }.bind(this));
+  this.seriesLinesGroup = this.svg.append("g").attr("class", "svg-divider-lines").attr("transform", "translate(0," + historian.Context.MARGINS.TOP + ")");
+  var transformed = this.svg.append("g").attr("transform", "translate(" + historian.Context.MARGINS.LEFT + "," + historian.Context.MARGINS.TOP + ")");
+  this.svgChart = transformed.append("svg").attr("class", "svg-chart");
+  this.svgChart.append("rect").attr("width", this.visSize[historian.constants.WIDTH]).attr("height", this.visSize[historian.constants.HEIGHT]).attr("opacity", 0);
+  var clip = this.svgChart.append("svg:clipPath").attr("id", "clip");
+  this.clipRect_ = clip.append("svg:rect").attr("x", 0).attr("y", 0 - historian.Context.MARGINS.TOP).attr("width", this.visSize[historian.constants.WIDTH]).attr("height", this.visSize[historian.constants.HEIGHT] + historian.Context.MARGINS.TOP);
+  this.svgClipped = this.svgChart.append("g").attr("clip-path", "url(#clip)");
+  this.svgLevelBoxes = this.svgClipped.append("g").attr("class", "level-boxes");
+  this.svgSeriesLevel = this.svgClipped.append("g").attr("class", "series-level");
+  this.svgBars = this.svgClipped.append("g").attr("class", "bars");
+  this.svgLevel = this.svgClipped.append("g").attr("class", "level");
+  this.svgLevelEventMarkers = transformed.append("g").attr("class", "svg-level-event-container");
+  this.svgLevelSummaries = this.svgClipped.append("g").attr("class", "level-summaries");
+  this.svgLevelViewInfo = this.svgClipped.append("g").attr("class", "level-view-info");
+  this.renderAxes_();
+  this.rowScale = d3.scaleLinear().range([this.visSize[historian.constants.HEIGHT], 0]);
+  this.onSeriesChange();
+  this.zoom = d3.zoom().scaleExtent([1, 512]).translateExtent([[0, 0], [this.svgSize[historian.constants.WIDTH], 0]]).on("zoom", zoomHandler);
+  this.svgChart.call(this.zoom.bind(this)).on("wheel", function() {
+    d3.event.preventDefault();
+  });
+  this.barData_.registerListener(this.onSeriesChange.bind(this));
+  this.levelData_.registerListener(this.onLevelSeriesChange.bind(this));
+};
+historian.Context.MARGINS = {TOP:10, RIGHT:95, BOTTOM:55, LEFT:222};
+historian.Context.MIN_SVG_SIZE = [historian.Context.MARGINS.LEFT + historian.Context.MARGINS.RIGHT, 300];
+historian.Context.MIN_TICK_MARGIN_PX_ = 10;
+historian.Context.TIME_ZONE_DISPLAY_PX_ = 10;
+historian.Context.prototype.invertPosition = function(pos) {
+  return this.xScale.invert(pos).getTime();
+};
+historian.Context.prototype.onSeriesChange = function() {
+  var d = this.barData_.getData();
+  var minNumRows = this.visSize[historian.constants.HEIGHT] / 40;
+  this.rowScale.domain([0, Math.max(d.length, minNumRows)]);
+};
+historian.Context.prototype.onLevelSeriesChange = function() {
+  var domain = this.levelData_.getConfig().yDomain;
+  this.yScale.domain([domain.min, domain.max]).range([this.visSize[historian.constants.HEIGHT], 0]);
+  this.renderAxes_();
+};
+historian.Context.prototype.setDomain = function(xExtent) {
+  var xDomainSpan = xExtent.max - xExtent.min;
+  var xDomainMargin = xDomainSpan * 0.05;
+  var newXDomain = [xExtent.min - xDomainMargin, xExtent.max + xDomainMargin];
+  if (newXDomain[0] == this.xDomain_[0] && newXDomain[1] == this.xDomain_[1]) {
+    return;
+  }
+  this.xDomain_ = newXDomain;
+  this.xExtent_ = xExtent;
+  this.xScaleUntransformed_.domain(this.xDomain_.map(function(unix) {
+    return new Date(unix);
+  })).range([0, this.visSize[historian.constants.WIDTH]]);
+};
+historian.Context.prototype.update = function() {
+  var svgChartElem = this.svgChart.node();
+  if (!svgChartElem) {
+    return;
+  }
+  this.zoomTransform_ = d3.zoomTransform(svgChartElem);
+  this.xScale = this.zoomTransform_.rescaleX(this.xScaleUntransformed_);
+  this.renderAxes_();
+  this.redrawTicks_();
+};
+historian.Context.prototype.renderYAxis = function() {
+  this.svg.selectAll(".y.axis").remove();
+  var selected = this.container_.find(historian.constants.Elements.LEVEL_SELECT + " option:selected").val();
+  if (!selected) {
+    return;
+  }
+  var yAxisXOffset = historian.Context.MARGINS.LEFT + this.visSize[historian.constants.WIDTH];
+  this.svg.append("svg:g").attr("class", "y axis").attr("transform", "translate(" + yAxisXOffset + ", " + historian.Context.MARGINS.TOP + ")").call(this.yAxis_);
+};
+historian.Context.prototype.renderAxes_ = function() {
+  this.svgChart.selectAll(".x.axis").remove();
+  this.svg.selectAll(".x-legend").remove();
+  var svgElem = this.svg.node();
+  if (!svgElem) {
+    return;
+  }
+  this.svgChart.append("svg:g").attr("class", "x axis").attr("transform", "translate(0, " + this.visSize[1] + ")").call(this.xAxis_.scale(this.xScale));
+  this.renderYAxis();
+  var xLabel = "Time";
+  if (this.location != "") {
+    var startTimeZone = historian.time.getTimeZoneShort(this.xDomain_[0], this.location);
+    var endTimeZone = historian.time.getTimeZoneShort(this.xDomain_[1], this.location);
+    var shortTimeZone = startTimeZone == endTimeZone ? startTimeZone : startTimeZone + " -> " + endTimeZone;
+    xLabel += " (" + this.location + " " + shortTimeZone + ")";
+  }
+  this.svg.append("text").attr("class", "x-legend").attr("x", this.svgSize[historian.constants.WIDTH] / 2).attr("y", this.svgSize[historian.constants.HEIGHT] - historian.Context.TIME_ZONE_DISPLAY_PX_).style("text-anchor", "middle").text(xLabel);
+};
+historian.Context.prototype.getSizes_ = function() {
+  this.svgSize = [this.panel_.width(), this.panel_.height() - this.container_.find(".settings").height()];
+  this.svgSize[historian.constants.WIDTH] = Math.max(this.svgSize[historian.constants.WIDTH], historian.Context.MIN_SVG_SIZE[historian.constants.WIDTH]);
+  this.svgSize[historian.constants.HEIGHT] = Math.max(this.svgSize[historian.constants.HEIGHT], historian.Context.MIN_SVG_SIZE[historian.constants.HEIGHT]);
+  this.visSize = [this.svgSize[historian.constants.WIDTH] - historian.Context.MARGINS.LEFT - historian.Context.MARGINS.RIGHT, this.svgSize[historian.constants.HEIGHT] - historian.Context.MARGINS.TOP - historian.Context.MARGINS.BOTTOM];
+  this.svg.attr("width", this.svgSize[historian.constants.WIDTH]).attr("height", this.svgSize[historian.constants.HEIGHT]);
+};
+historian.Context.prototype.resize = function() {
+  var x0 = this.xScale.invert(0), x1 = this.xScale.invert(this.visSize[historian.constants.WIDTH]);
+  this.getSizes_();
+  this.svgChart.select("rect").attr("width", this.visSize[historian.constants.WIDTH]).attr("height", this.visSize[historian.constants.HEIGHT]);
+  this.zoom.translateExtent([[0, 0], [this.svgSize[historian.constants.WIDTH], 0]]);
+  this.xScaleUntransformed_.domain(this.xDomain_.map(function(unix) {
+    return new Date(unix);
+  })).range([0, this.visSize[historian.constants.WIDTH]]);
+  this.clipRect_.attr("width", this.visSize[historian.constants.WIDTH]).attr("height", this.svgSize[historian.constants.HEIGHT]);
+  this.yScale.range([this.visSize[historian.constants.HEIGHT], 0]);
+  this.rowScale.range([this.visSize[historian.constants.HEIGHT], 0]);
+  this.onSeriesChange();
+  x0 = this.xScaleUntransformed_(x0);
+  x1 = this.xScaleUntransformed_(x1);
+  if (x1 - x0 != 0) {
+    var scale = this.visSize[historian.constants.WIDTH] / (x1 - x0);
+    this.zoomTransform_ = d3.zoomIdentity.translate(-x0 * scale, this.zoomTransform_.y).scale(scale);
+    this.zoom.transform(this.svgChart, this.zoomTransform_);
+  }
+};
+historian.Context.prototype.redrawTicks_ = function() {
+  var ticks = this.svg.select(".x.axis").selectAll(".tick").nodes();
+  for (var i = 0;i < ticks.length - 1;i++) {
+    var left = ticks[i];
+    var right = ticks[i + 1];
+    if (left.getBoundingClientRect().right == 0) {
+      return;
+    }
+    while (i < ticks.length - 1 && left.getBoundingClientRect().right + historian.Context.MIN_TICK_MARGIN_PX_ >= right.getBoundingClientRect().left) {
+      d3.select(right).remove();
+      i++;
+      right = ticks[i + 1];
+    }
+  }
+};
+historian.Context.prototype.msPerPixel = function() {
+  var startTime = this.xScale.invert(0);
+  var endTime = this.xScale.invert(this.visSize[historian.constants.WIDTH]);
+  var ext = endTime - startTime;
+  return ext / this.visSize[historian.constants.WIDTH];
+};
+historian.Context.prototype.getViewableTimeRange = function() {
+  return {min:Math.max(this.xExtent_.min, this.xScale.invert(0)), max:Math.min(this.xExtent_.max, this.xScale.invert(this.visSize[historian.constants.WIDTH]))};
+};
+goog.provide("historian.Tooltip");
+historian.Tooltip = function(lines, state, opt_classes, opt_x, opt_y) {
+  this.x_ = opt_x || state.mouseX;
+  this.y_ = opt_y || state.mouseY;
+  this.tooltip_ = $("<div></div>");
+  this.tooltip_.addClass("historian-tooltip").html(lines.join("<br>")).css({left:this.x_ + historian.Tooltip.OFFSET, top:this.y_ + historian.Tooltip.OFFSET});
+  if (opt_classes) {
+    this.tooltip_.addClass(opt_classes);
+  }
+  this.tooltip_.hide().appendTo("body");
+  this.adjustPosition();
+  this.show();
+};
+historian.Tooltip.prototype.adjustPosition = function() {
+  var tooltip = this.tooltip_;
+  var width = tooltip.innerWidth();
+  var height = tooltip.innerHeight();
+  if (this.x_ + historian.Tooltip.OFFSET + width > $("body").innerWidth()) {
+    var left = this.x_ - historian.Tooltip.OFFSET - width;
+    if (left >= 0) {
+      this.tooltip_.css("left", left);
+    } else {
+      this.tooltip_.css("left", 0);
+    }
+  }
+  var windowHeight = $(window.top).height();
+  var yOffset = window.pageYOffset || 0;
+  if (this.y_ + historian.Tooltip.OFFSET + height - yOffset > windowHeight) {
+    var top = this.y_ - historian.Tooltip.OFFSET - height;
+    if (top >= yOffset) {
+      this.tooltip_.css("top", top);
+    }
+  }
+};
+historian.Tooltip.prototype.show = function() {
+  this.tooltip_.appendTo("body").show();
+};
+historian.Tooltip.prototype.hide = function() {
+  this.tooltip_.remove();
+};
+historian.Tooltip.OFFSET = 10;
+goog.provide("historian.LevelConfigs");
+goog.provide("historian.LevelConfiguration");
+goog.provide("historian.LineGroup");
+goog.require("goog.array");
+goog.require("goog.string");
+goog.require("historian.metrics");
+goog.require("historian.time");
+goog.require("historian.utils");
+historian.LevelConfiguration;
+historian.LineGroup;
+historian.LevelConfigs = function(capacity, nameToLevelGroup, opt_nameToLineGroups) {
+  this.configs_ = {};
+  this.chartGroup_ = {};
+  this.configs_[historian.metrics.Csv.BATTERY_LEVEL] = historian.LevelConfigs.batteryLevelConfig_(capacity);
+  this.configs_[historian.metrics.Csv.COULOMB_CHARGE] = historian.LevelConfigs.coulombChargeConfig_(capacity);
+  [{group:historian.metrics.Csv.AM_PROC, series:historian.metrics.Csv.AM_PROC_START, configFunc:historian.LevelConfigs.amProcConfig_}, {group:historian.metrics.Csv.BRIGHTNESS, configFunc:historian.LevelConfigs.brightnessConfig_}, {group:historian.metrics.Csv.POWER_MONITOR, configFunc:historian.LevelConfigs.powerMonitorConfig_}, {group:historian.metrics.Csv.POWER_MONITOR_MW, configFunc:historian.LevelConfigs.powerMonitorMWConfig_}, {group:historian.metrics.Csv.POWER_MONITOR_MAH, configFunc:historian.LevelConfigs.powerMonitorMAHConfig_}, 
+  {group:historian.metrics.Csv.TEMPERATURE, configFunc:historian.LevelConfigs.temperatureConfig_}, {group:historian.metrics.Csv.WIFI_SUPPLICANT, configFunc:historian.LevelConfigs.wifiSupplicantConfig_}].forEach(function(desc) {
+    var data = [];
+    if (desc.group in nameToLevelGroup) {
+      var series = nameToLevelGroup[desc.group].series;
+      var wantSeriesName = desc.series || desc.group;
+      var idx = goog.array.findIndex(series, function(series) {
+        return series.name == wantSeriesName;
+      });
+      if (idx >= 0) {
+        data = series[idx].values;
+      } else {
+        console.log("could not find data for group: " + desc.group + ", series: " + desc.series);
+      }
+    }
+    this.configs_[desc.group] = desc.configFunc(data);
+  }, this);
+  if (opt_nameToLineGroups) {
+    Object.keys(opt_nameToLineGroups).forEach(function(groupName) {
+      var group = opt_nameToLineGroups[groupName];
+      var names = group.names;
+      this.chartGroup_[groupName] = names;
+      var groupValues = [];
+      var displayPowerInfo = false;
+      var opacity = 1;
+      var enableSampling = false;
+      names.forEach(function(name) {
+        if (name in nameToLevelGroup) {
+          groupValues = groupValues.concat(nameToLevelGroup[name].series[0].values);
+        }
+        if (name in this.configs_) {
+          var config = this.configs_[name];
+          displayPowerInfo |= config.displayPowerInfo;
+          opacity = Math.min(opacity, config.opacity);
+          enableSampling |= config.enableSampling;
+        }
+      }, this);
+      if (groupValues.length == 0) {
+        return;
+      }
+      var extent = d3.extent(groupValues, function(d) {
+        return d.value;
+      });
+      var config = historian.LevelConfigs.createConfig_(groupName, {min:extent[0], max:extent[1]}, false);
+      config.legendTexts = names;
+      config.customDesc = function(idx, start, end) {
+        return goog.string.subs("%s: between %s and %s %s", names[idx], start, end, group.desc || "");
+      };
+      config.displayPowerInfo = displayPowerInfo;
+      config.opacity = opacity;
+      config.enableSampling = enableSampling;
+      this.configs_[groupName] = config;
+    }, this);
+  }
+};
+historian.LevelConfigs.DEFAULT_Y_DOMAIN_ = {min:0, max:100};
+historian.LevelConfigs.prototype.getConfig = function(name, opt_isRateOfChange, opt_data) {
+  var isRateOfChange = opt_isRateOfChange || false;
+  var altName = name;
+  if (isRateOfChange) {
+    altName = altName.replace(historian.metrics.ROC_SUFFIX, "");
+  }
+  if (!(name in this.configs_)) {
+    var concatData = [];
+    if (opt_data && opt_data.length > 0) {
+      opt_data.forEach(function(data) {
+        concatData = concatData.concat(data);
+      });
+    }
+    var config = historian.LevelConfigs.createConfig_(name, this.getYDomain_(altName, isRateOfChange, concatData), isRateOfChange);
+    if (historian.metrics.isScreenOffDischargeMetric(altName)) {
+      config.customDesc = function(idx, start, end) {
+        var label = this.chartGroup_[altName] ? this.chartGroup_[altName][idx] : altName;
+        return goog.string.subs("%s: %s % / hr", label, start.toFixed(2));
+      }.bind(this);
+    }
+    if (isRateOfChange && altName in this.chartGroup_) {
+      config.legendTexts = this.chartGroup_[altName].map(function(g) {
+        return altName == historian.metrics.Csv.SCREEN_OFF_DISCHARGE_GROUP ? g : g + " (RoC)";
+      });
+    }
+    this.configs_[name] = config;
+  }
+  return this.configs_[name];
+};
+historian.LevelConfigs.prototype.getYDomain_ = function(seriesName, isRateOfChange, data) {
+  if (data.length == 0) {
+    return historian.LevelConfigs.DEFAULT_Y_DOMAIN_;
+  }
+  var isRelevantROCEntry = function(d) {
+    return d.endTime - d.startTime > 10 * historian.time.MSECS_IN_SEC;
+  };
+  if (historian.metrics.isScreenOffDischargeMetric(seriesName)) {
+    var extent = d3.extent(data, function(d) {
+      if (d.duringScreenOff && isRelevantROCEntry(d)) {
+        return d.value;
+      }
+    });
+    return {min:extent[0], max:0};
+  }
+  if (isRateOfChange) {
+    var extent = d3.extent(data, function(d) {
+      if (isRelevantROCEntry(d)) {
+        return d.value;
+      }
+    });
+    var maxAbsVal = Math.max(Math.abs(extent[0]), Math.abs(extent[1]));
+    return {min:-maxAbsVal, max:maxAbsVal};
+  }
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  return {min:extent[0], max:extent[1]};
+};
+historian.LevelConfigs.createConfig_ = function(name, yDomain, isRateOfChange) {
+  var isStringMetric = name in historian.metrics.expectedStrings;
+  if (isStringMetric) {
+    yDomain = {min:0, max:historian.metrics.expectedStrings[name].length - 1};
+  }
+  return {displayPowerInfo:false, enableSampling:false, formatDischarge:null, formatLevel:null, showExtraSummary:false, ticksShortForm:false, ticksAsFormattedInts:isStringMetric, name:name, id:historian.utils.toValidID(name), legendText:name, levelDisplayText:name, yDomain:yDomain, isRateOfChange:isRateOfChange, opacity:isStringMetric ? 0.3 : 1};
+};
+historian.LevelConfigs.batteryLevelConfig_ = function(c) {
+  return {displayPowerInfo:false, enableSampling:false, formatDischarge:historian.LevelConfigs.formatBatteryDischarge_.bind(undefined, c), formatLevel:historian.LevelConfigs.batteryPercentage_.bind(undefined, c), showExtraSummary:true, id:"batterylevel", name:historian.metrics.Csv.BATTERY_LEVEL, legendText:"Battery Level", levelDisplayText:"Battery Level", yDomain:historian.LevelConfigs.DEFAULT_Y_DOMAIN_, isRateOfChange:false, opacity:1};
+};
+historian.LevelConfigs.coulombChargeConfig_ = function(c) {
+  return {displayPowerInfo:false, enableSampling:false, formatDischarge:function(delta) {
+    return historian.LevelConfigs.formatBatteryDischarge_(c, 100 * delta / c);
+  }, formatLevel:function(n) {
+    return n.toString();
+  }, showExtraSummary:true, id:"coulombcharge", name:historian.metrics.Csv.COULOMB_CHARGE, legendText:"Coulomb Charge", levelDisplayText:"Coulomb Charge", yDomain:{min:0, max:c}, isRateOfChange:false, opacity:1};
+};
+historian.LevelConfigs.powerMonitorConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  return {displayPowerInfo:true, enableSampling:true, formatDischarge:null, formatLevel:null, showExtraSummary:false, id:"powermonitor", name:historian.metrics.Csv.POWER_MONITOR, legendText:"Power Monitor Reading (mA)", levelDisplayText:"Power Monitor (mA)", yDomain:{min:Math.min(0, extent[0] || 0), max:Math.max(1000, extent[1] || 1000)}, isRateOfChange:false, opacity:0.3};
+};
+historian.LevelConfigs.powerMonitorMWConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  var config = historian.LevelConfigs.createConfig_(historian.metrics.Csv.POWER_MONITOR_MW, {min:extent[0], max:extent[1]}, false);
+  config.displayPowerInfo = true;
+  config.enableSampling = true;
+  config.opacity = 0.3;
+  return config;
+};
+historian.LevelConfigs.powerMonitorMAHConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  var config = historian.LevelConfigs.createConfig_(historian.metrics.Csv.POWER_MONITOR_MAH, {min:extent[0], max:extent[1]}, false);
+  config.enableSampling = true;
+  config.displayPowerInfo = true;
+  config.opacity = 0.3;
+  return config;
+};
+historian.LevelConfigs.temperatureConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  return {displayPowerInfo:false, enableSampling:false, formatDischarge:null, formatLevel:null, showExtraSummary:false, id:"temperature", name:historian.metrics.Csv.TEMPERATURE, legendText:"Temperature (\u00b0C)", levelDisplayText:"Temperature", yDomain:{min:extent[0], max:extent[1]}, isRateOfChange:false, opacity:1};
+};
+historian.LevelConfigs.brightnessConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  var config = historian.LevelConfigs.createConfig_(historian.metrics.Csv.BRIGHTNESS, {min:extent[0], max:extent[1]}, false);
+  config.ticksAsFormattedInts = true;
+  return config;
+};
+historian.LevelConfigs.wifiSupplicantConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  var config = historian.LevelConfigs.createConfig_(historian.metrics.Csv.WIFI_SUPPLICANT, {min:extent[0], max:extent[1]}, false);
+  config.ticksShortForm = true;
+  return config;
+};
+historian.LevelConfigs.amProcConfig_ = function(data) {
+  var extent = d3.extent(data, function(d) {
+    return d.value;
+  });
+  return {displayPowerInfo:false, enableSampling:false, formatDischarge:null, formatLevel:null, showExtraSummary:false, id:"amproc", name:historian.metrics.Csv.AM_PROC, legendText:"Activity Manager Process Starts per minute", levelDisplayText:"Activity Manager Process Starts", yDomain:{min:extent[0], max:extent[1]}, isRateOfChange:false, opacity:0.3};
+};
+historian.LevelConfigs.formatBatteryDischarge_ = function(capacity, rate) {
+  var formatted = rate > 0 ? "Charge rate: " : "Discharge rate: ";
+  var rounded = Math.abs(rate).toFixed(2);
+  formatted += goog.string.subs("%s % / hour", rounded);
+  if (capacity > 0) {
+    var discharged = historian.LevelConfigs.batteryPercentage_(capacity, rate);
+    formatted += goog.string.subs(" (%s mA)", discharged);
+  }
+  return formatted;
+};
+historian.LevelConfigs.batteryPercentage_ = function(capacity, percentage) {
+  return parseFloat(Math.abs(percentage) / 100 * capacity).toFixed(2);
+};
+goog.provide("historian.LevelSummaryData");
+goog.provide("historian.levelSummary");
+goog.provide("historian.levelSummary.DimensionTypes");
+goog.provide("historian.levelSummary.Dimensions");
+goog.require("goog.array");
+goog.require("historian.time");
+historian.levelSummary.DimensionTypes = {INT:0, DURATION:1, DATE:2, FLOAT:3, STRING:4};
+historian.levelSummary.Dimensions = {DURATION:"Duration", LEVEL_DROP_PER_HOUR:"LevelDropPerHour", START_TIME:"StartTime", END_TIME:"EndTime", INITIAL_BATTERY_LEVEL:"InitialBatteryLevel", FINAL_BATTERY_LEVEL:"FinalBatteryLevel"};
+historian.levelSummary.parseToken_ = function(token) {
+  var res = token.match(/^-?[0-9]+/);
+  if (res != null && res[0] === token) {
+    return {type:historian.levelSummary.DimensionTypes.INT, val:parseInt(res, 10)};
+  }
+  res = token.match(/^-?([0-9]*\.[0-9]+|[0-9]+\.[0-9]*)/);
+  if (res != null && res[0] === token) {
+    return {type:historian.levelSummary.DimensionTypes.FLOAT, val:parseFloat(res)};
+  }
+  return {type:historian.levelSummary.DimensionTypes.STRING, val:token};
+};
+historian.levelSummary.isNormalizableDimension_ = function(dim) {
+  var res = dim.match(/.+\.(dur|num)$/);
+  return res != null && res[0] === dim;
+};
+historian.LevelSummaryData = function(opt_csv) {
+  this.values = [];
+  this.valuesNormalized = [];
+  this.dimensionNames = [];
+  this.dimensionTypes = [];
+  this.dimensionTypesNormalized = [];
+  this.dimensionToIndex = {};
+  this.items = {};
+  this.numItems = 0;
+  this.properties = {};
+  if (opt_csv) {
+    this.parseCsv_(opt_csv);
+  }
+};
+historian.LevelSummaryData.prototype.parseCsv_ = function(csv) {
+  var lines = d3.csvParseRows(csv);
+  if (!lines.length) {
+    return;
+  }
+  var dimNames = lines.splice(0, 1)[0];
+  var dimTypes = [];
+  var values = lines;
+  for (var j = 0;j < dimNames.length;j++) {
+    var dimType = historian.levelSummary.DimensionTypes.INT;
+    for (var i = 0;i < values.length;i++) {
+      var e = historian.levelSummary.parseToken_(values[i][j]);
+      if (e.type > dimType) {
+        dimType = e.type;
+      }
+      values[i][j] = e.val;
+    }
+    var dimName = dimNames[j];
+    if (dimName.indexOf(".dur") != -1 || dimName == "Duration") {
+      dimType = historian.levelSummary.DimensionTypes.DURATION;
+    }
+    if (dimName.indexOf("Time") != -1) {
+      dimType = historian.levelSummary.DimensionTypes.DATE;
+    }
+    dimTypes.push(dimType);
+  }
+  var dimToIndex = {};
+  for (var i = 0;i < dimNames.length;i++) {
+    dimToIndex[dimNames[i]] = i;
+  }
+  var items = {};
+  var properties = {};
+  var dimTypesNormalized = [];
+  var valuesNormalized = [];
+  var durationIndex = dimToIndex[historian.levelSummary.Dimensions.DURATION];
+  for (var i = 0;i < values.length;i++) {
+    items[i] = true;
+    properties[i] = {};
+    valuesNormalized[i] = $.extend([], values[i]);
+  }
+  for (var j = 0;j < dimNames.length;j++) {
+    var name = dimNames[j];
+    var type = dimTypes[j];
+    if (type != historian.levelSummary.DimensionTypes.STRING && historian.levelSummary.isNormalizableDimension_(name)) {
+      if (type == historian.levelSummary.DimensionTypes.INT) {
+        type = historian.levelSummary.DimensionTypes.FLOAT;
+      }
+      for (var i = 0;i < values.length;i++) {
+        var duration = values[i][durationIndex];
+        duration /= historian.time.MSECS_IN_HOUR;
+        valuesNormalized[i][j] /= duration;
+      }
+    }
+    dimTypesNormalized.push(type);
+  }
+  this.values = values;
+  this.valuesNormalized = valuesNormalized;
+  this.dimensionNames = dimNames;
+  this.dimensionTypes = dimTypes;
+  this.dimensionTypesNormalized = dimTypesNormalized;
+  this.dimensionToIndex = dimToIndex;
+  this.items = items;
+  this.numItems = values.length;
+  this.properties = properties;
+};
+historian.LevelSummaryData.prototype.itemsInTimeRange = function(startTime, endTime) {
+  var startTimeIndex = this.dimensionToIndex[historian.levelSummary.Dimensions.START_TIME];
+  var endTimeIndex = this.dimensionToIndex[historian.levelSummary.Dimensions.END_TIME];
+  var time = [];
+  time[endTimeIndex] = startTime;
+  var s = goog.array.binarySearch(this.values, time, function(a, b) {
+    return a[endTimeIndex] - b[endTimeIndex];
+  });
+  if (s < 0) {
+    s = -s - 1;
+  }
+  time[startTimeIndex] = endTime;
+  var t = goog.array.binarySearch(this.values, time, function(a, b) {
+    return a[startTimeIndex] - b[startTimeIndex];
+  });
+  if (t < 0) {
+    t = -t - 1;
+  }
+  return s < t && s < this.values.length ? goog.array.range(s, t) : [];
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.sysui");
+  goog.module.declareLegacyNamespace();
+  exports.AppTransition;
+  var Transition = {DELAY_MS:319, REASON:320, STARTING_WINDOW_DELAY_MS:321, WINDOWS_DRAWN_DELAY_MS:322, COMPONENT_NAME:323, PROCESS_RUNNING:324, DEVICE_UPTIME_SECONDS:325};
+  var $jscomp$compprop4 = {};
+  exports.TransitionDesc = ($jscomp$compprop4[Transition.DELAY_MS] = "Ms from startActivity until app transition starts to animate", $jscomp$compprop4[Transition.STARTING_WINDOW_DELAY_MS] = "Ms from startActivity until starting window was drawn", $jscomp$compprop4[Transition.WINDOWS_DRAWN_DELAY_MS] = "Ms from startActivity until all windows are drawn", $jscomp$compprop4[Transition.PROCESS_RUNNING] = "Whether the process was already running", $jscomp$compprop4);
+  exports.TransitionReason = {0:"APP_TRANSITION_SAVED_SURFACE", 1:"APP_TRANSITION_STARTING_WINDOW", 2:"APP_TRANSITION_WINDOWS_DRAWN", 3:"APP_TRANSITION_TIMEOUT"};
+  exports.isTransition = function(id) {
+    return id >= Transition.DELAY_MS && id <= Transition.DEVICE_UPTIME_SECONDS;
+  };
+  exports.Transition = Transition;
+  return exports;
+});
+goog.provide("historian.AMProcValue");
+goog.provide("historian.AggregatedEntry");
+goog.provide("historian.CPUUsage");
+goog.provide("historian.ClusteredSeriesData");
+goog.provide("historian.Entry");
+goog.provide("historian.HistorianV2Data");
+goog.provide("historian.KernelUptimeValue");
+goog.provide("historian.LPSValue");
+goog.provide("historian.SeriesData");
+goog.provide("historian.SeriesGroup");
+goog.provide("historian.TimeToDelta");
+goog.provide("historian.Value");
+goog.provide("historian.data");
+goog.provide("historian.data.ClusterEntry");
+goog.provide("historian.data.ClusterEntryValue");
+goog.require("goog.array");
+goog.require("goog.asserts");
+goog.require("historian.LevelConfigs");
+goog.require("historian.LevelSummaryData");
+goog.require("historian.constants");
+goog.require("historian.historianV2Logs");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.metrics.DataHasher");
+goog.require("historian.sysui");
+goog.require("historian.time");
+goog.require("historian.utils");
+historian.Entry;
+historian.AMProcValue;
+historian.LPSValue;
+historian.CPUUsage;
+historian.Value;
+historian.AggregatedEntry;
+historian.KernelUptimeValue;
+historian.SeriesGroup;
+historian.SeriesData;
+historian.ClusteredSeriesData;
+historian.TimeToDelta;
+historian.HistorianV2Data;
+historian.data.processLevelSummaryData = function(csv) {
+  return new historian.LevelSummaryData(csv);
+};
+historian.EntryInfo_;
+historian.data.processHistorianV2Data = function(logs, deviceCapacity, timeToDelta, location, displayPowerMonitor, systemUiDecoder, opt_overflowMs) {
+  var levelMetric = displayPowerMonitor ? historian.metrics.Csv.POWER_MONITOR : historian.metrics.Csv.BATTERY_LEVEL;
+  historian.metrics.initMetrics(systemUiDecoder);
+  var data = {};
+  data.defaultLevelMetric = levelMetric;
+  data.timeToDelta = timeToDelta;
+  data.location = location;
+  data.overflowMs = opt_overflowMs || null;
+  data.logToExtent = ({});
+  var entries = [];
+  logs.forEach(function(log) {
+    var newEntries = d3.csvParse(log.csv, function(d) {
+      var seriesName = d["type"] == historian.metrics.ERROR_TYPE ? historian.metrics.typedMetricName(d["type"], d["metric"]) : d["metric"];
+      var v = d["value"];
+      switch(d["type"]) {
+        case "bool":
+          v = d["opt"];
+          break;
+        case "int":
+          v = parseInt(v, 10);
+          if (seriesName == historian.metrics.Csv.TEMPERATURE) {
+            v /= 10;
+          }
+          break;
+        case "float":
+          v = parseFloat(v);
+          break;
+      }
+      return {seriesName:seriesName, type:d["type"], startTime:parseInt(d["start_time"], 10), endTime:parseInt(d["end_time"], 10), value:v, source:log.source, opt:d["opt"], uid:(d["type"] == "service" || seriesName in historian.metrics.appSpecificMetrics) && d["opt"] != "" ? parseInt(d["opt"], 10) : null};
+    });
+    if (newEntries.length == 0) {
+      return;
+    }
+    entries = entries.concat(newEntries);
+    var startExtent = d3.extent(newEntries, function(d) {
+      if (d.startTime > 0) {
+        return d.startTime;
+      }
+    });
+    var endExtent = d3.extent(newEntries, function(d) {
+      if (d.endTime > 0) {
+        return d.endTime;
+      }
+    });
+    data.logToExtent[log.source] = {min:log.startMs || startExtent[0] || 0, max:endExtent[1] || 0};
+  });
+  var allSeries = new historian.metrics.DataHasher;
+  var groupedLines = ({});
+  entries.forEach(function(d) {
+    if (d.type == "group") {
+      groupedLines[d.seriesName + " [group]"] = {names:d.value.split("|"), desc:d.opt};
+      return;
+    }
+    switch(d.seriesName) {
+      case historian.metrics.Csv.AM_PROC:
+        d.value = {startTime:d.startTime, endTime:d.endTime, logLine:d.value};
+        if (d.startTime != historian.constants.UNKNOWN_TIME) {
+          var startEntry = (jQuery.extend({}, d));
+          startEntry.seriesName = historian.metrics.Csv.AM_PROC_START;
+          startEntry.endTime = startEntry.startTime;
+          historian.data.addEntry(allSeries, startEntry, data.logToExtent);
+        }
+        if (d.endTime != historian.constants.UNKNOWN_TIME) {
+          d.seriesName = historian.metrics.Csv.AM_PROC_DIED;
+          d.startTime = d.endTime;
+          historian.data.addEntry(allSeries, d, data.logToExtent);
+        }
+        return;
+      case historian.metrics.Csv.LOW_POWER_STATE:
+        d.value = historian.data.splitLPS_(d.value);
+        break;
+      case historian.metrics.Csv.APP_CPU_USAGE:
+        d.value = historian.data.splitCPUUsage_(d.value);
+        break;
+    }
+    historian.data.addEntry(allSeries, d, data.logToExtent);
+  });
+  var running = (allSeries.getBatteryHistoryData(historian.metrics.Csv.CPU_RUNNING));
+  if (running) {
+    running.values = historian.data.splitRunningValues_(running);
+    var aggregatedWakelocks = historian.data.getWakelockData_(allSeries);
+    var kernelUptimeValues = historian.data.categorizeRunning(running.values, aggregatedWakelocks);
+    var kernelUptimeSeries = {name:historian.metrics.KERNEL_UPTIME, source:historian.historianV2Logs.Sources.GENERATED, type:"string", values:kernelUptimeValues, cluster:true};
+    allSeries.add(kernelUptimeSeries);
+  }
+  var sysuiAction = allSeries.get(historian.historianV2Logs.Sources.EVENT_LOG, historian.metrics.Csv.SYSUI_ACTION);
+  if (sysuiAction) {
+    sysuiAction.values.sort(compareEntries);
+    var transitions = historian.data.extractAppTransitions(sysuiAction.values);
+    if (transitions.length > 0) {
+      allSeries.add({name:historian.metrics.Csv.APP_TRANSITIONS, source:historian.historianV2Logs.Sources.EVENT_LOG, type:"service", values:transitions, cluster:true});
+    }
+  }
+  var powerMonitor = allSeries.get(historian.historianV2Logs.Sources.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR);
+  if (powerMonitor) {
+    var powerEntries = historian.utils.calculateCumulativeChargeEntries(powerMonitor.values, 3);
+    allSeries.add({name:historian.metrics.Csv.POWER_MONITOR_MAH, source:historian.historianV2Logs.Sources.GENERATED, type:"float", values:powerEntries, cluster:true});
+  }
+  var barGroups = new historian.metrics.DataHasher;
+  var summaries = {};
+  allSeries.getAll().forEach(function(series) {
+    var seriesName = series.name;
+    series.values.sort(compareEntries);
+    if (series.type == "summary") {
+      summaries[seriesName] = (series.values);
+      return;
+    }
+    if (!(seriesName in historian.metrics.metricsToAggregate)) {
+      var hasOverlapping = false;
+      series.values.forEach(function(cur, i, arr) {
+        if (i == arr.length - 1) {
+          return;
+        }
+        var next = arr[i + 1];
+        var overlaps = next.startTime < cur.endTime;
+        if (!overlaps) {
+          return;
+        }
+        if (series.type == "int" || series.type == "float" || series.type == "string" || series.type == "bool") {
+          cur.endTime = next.startTime;
+          console.log("Modified " + series.name + " entry " + i + " end time");
+        } else {
+          hasOverlapping = true;
+        }
+      });
+      if (hasOverlapping) {
+        historian.metrics.metricsToAggregate[series.name] = true;
+      }
+    }
+    if (seriesName in historian.metrics.metricsToAggregate) {
+      series.originalValues = (jQuery.extend(true, [], series.values));
+      switch(series.name) {
+        case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+        case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+          goog.asserts.assert(series.values.length > 0);
+          series.values.forEach(function(entry, i) {
+            entry.id = i;
+          });
+          series.values = [{startTime:series.values[0].startTime, endTime:series.values[0].endTime, services:series.values}];
+          break;
+        default:
+          series.values = historian.data.aggregateData_(series.values);
+      }
+    }
+    var groupName = seriesName;
+    if (series.type == historian.metrics.ERROR_TYPE) {
+      groupName = historian.metrics.baseMetric(series.type, seriesName);
+    }
+    var customGroupName = historian.data.getCustomGroupName_(series);
+    var source = series.source;
+    if (customGroupName) {
+      groupName = customGroupName;
+      source = historian.historianV2Logs.Sources.CUSTOM;
+    }
+    barGroups.add({name:groupName, series:[], index:null, source:source});
+    barGroups.get(source, groupName).series.push(series);
+  });
+  if (barGroups.contains(historian.historianV2Logs.Sources.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR)) {
+    barGroups["delete"](historian.historianV2Logs.Sources.BATTERY_HISTORY, historian.metrics.Csv.BATTERY_LEVEL);
+    barGroups["delete"](historian.historianV2Logs.Sources.BATTERY_HISTORY, historian.metrics.Csv.COULOMB_CHARGE);
+    if (barGroups.contains(historian.historianV2Logs.Sources.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR_MW)) {
+      groupedLines[historian.metrics.Csv.POWER_MONITOR_MA_MW_GROUP] = {names:[historian.metrics.Csv.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR_MW]};
+    }
+    if (barGroups.contains(historian.historianV2Logs.Sources.GENERATED, historian.metrics.Csv.POWER_MONITOR_MAH)) {
+      groupedLines[historian.metrics.Csv.POWER_MONITOR_MA_MAH_GROUP] = {names:[historian.metrics.Csv.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR_MAH]};
+    }
+  }
+  var levelGroups = {};
+  barGroups.getAll().forEach(function(barGroup) {
+    var groupName = barGroup.name;
+    if (!historian.metrics.isSelectableAsLevel(barGroup) && groupName != historian.metrics.Csv.LOGCAT_MISC) {
+      return;
+    }
+    levelGroups[groupName] = (jQuery.extend(true, {}, barGroup));
+    if (groupName in historian.metrics.expectedStrings) {
+      var expectedValues = historian.metrics.expectedStrings[groupName];
+      var mapping = {};
+      expectedValues.forEach(function(val, idx) {
+        mapping[val] = idx;
+      });
+      var nextIdx = expectedValues.length;
+      levelGroups[groupName].series.forEach(function(series) {
+        if (series.type != "string") {
+          return;
+        }
+        series.values.forEach(function(entry) {
+          if (!(entry.value in mapping)) {
+            console.log(series.name + " got unknown value: " + entry.value);
+            historian.metrics.expectedStrings[groupName].push((entry.value));
+            mapping[entry.value] = nextIdx;
+            nextIdx++;
+          }
+          entry.value = mapping[entry.value];
+        });
+      });
+      return;
+    }
+    if (!historian.metrics.isBuckettedLevelGroup(groupName)) {
+      return;
+    }
+    var bucketDur = historian.metrics.levelGroupBucketDuration[groupName];
+    levelGroups[groupName].series.forEach(function(series) {
+      var entryTimes = series.values.map(function(entry) {
+        return entry.startTime;
+      });
+      var bucketted = historian.data.bucket(data.logToExtent[series.source].min, entryTimes, bucketDur);
+      var newEntries = [];
+      bucketted.forEach(function(res, idx) {
+        if (idx != 0) {
+          var prevEnd = bucketted[idx - 1].bucketMs + bucketDur;
+          if (prevEnd != res.bucketMs) {
+            newEntries.push({startTime:prevEnd, endTime:res.bucketMs, value:0});
+          }
+        }
+        newEntries.push({startTime:res.bucketMs, endTime:res.bucketMs + bucketDur, value:res.count});
+      });
+      series.values = newEntries;
+    });
+  });
+  var batteryLevelGroup = (barGroups.getBatteryHistoryData(historian.metrics.Csv.BATTERY_LEVEL));
+  if (batteryLevelGroup) {
+    var screenOffDischarge = historian.data.copyGroup_(batteryLevelGroup, historian.metrics.Csv.SCREEN_OFF_DISCHARGE);
+    screenOffDischarge.series[0].values = historian.utils.generateDerivative(screenOffDischarge.series[0].values);
+    var screenOnGroup = barGroups.getBatteryHistoryData(historian.metrics.Csv.SCREEN_ON);
+    var screenOnValues = screenOnGroup ? screenOnGroup.series[0].values : [];
+    screenOffDischarge.series[0].values.forEach(function(entry) {
+      entry.duringScreenOff = historian.utils.isMostlyScreenOffEvent((entry), screenOnValues);
+    });
+    levelGroups[historian.metrics.Csv.SCREEN_OFF_DISCHARGE] = screenOffDischarge;
+    var avgGroup = historian.data.copyGroup_(screenOffDischarge, historian.metrics.Csv.SCREEN_OFF_DISCHARGE_AVG);
+    levelGroups[historian.metrics.Csv.SCREEN_OFF_DISCHARGE_AVG] = avgGroup;
+    historian.utils.avgByCategory(avgGroup.series[0].values, function(entry) {
+      return entry.duringScreenOff;
+    });
+    groupedLines[historian.metrics.Csv.SCREEN_OFF_DISCHARGE_GROUP] = {names:[historian.metrics.Csv.SCREEN_OFF_DISCHARGE, historian.metrics.Csv.SCREEN_OFF_DISCHARGE_AVG]};
+    var series = batteryLevelGroup.series[0];
+    var ticks = historian.data.createTicks_(historian.metrics.Csv.BATTERY_LEVEL, series, false);
+    batteryLevelGroup.series = [ticks];
+  }
+  historian.data.addUnavailableSeries_(data.logToExtent, barGroups);
+  data.nameToSummary = summaries;
+  data.configs = new historian.LevelConfigs(deviceCapacity, levelGroups, groupedLines);
+  data.barGroups = barGroups;
+  data.nameToLevelGroup = levelGroups;
+  data.nameToLineGroup = groupedLines;
+  data.entries = entries;
+  return data;
+};
+historian.data.copyGroup_ = function(groupToCopy, newName) {
+  var copy = (jQuery.extend(true, {}, groupToCopy));
+  copy.name = newName;
+  copy.series.forEach(function(series) {
+    series.name = newName;
+  });
+  return copy;
+};
+historian.data.getCustomGroupName_ = function(series) {
+  if (series.source == historian.historianV2Logs.Sources.EVENT_LOG) {
+    switch(series.name) {
+      case historian.metrics.Csv.AM_PROC_START:
+      case historian.metrics.Csv.AM_PROC_DIED:
+        return historian.metrics.Csv.AM_PROC;
+      case historian.metrics.Csv.AM_LOW_MEMORY:
+      case historian.metrics.Csv.AM_ANR:
+        return historian.metrics.Csv.AM_LOW_MEMORY_ANR;
+    }
+  } else {
+    if (series.source == historian.historianV2Logs.Sources.SYSTEM_LOG) {
+      switch(series.name) {
+        case historian.metrics.Csv.CRASHES:
+        case historian.metrics.Csv.NATIVE_CRASHES:
+          return historian.metrics.Csv.CRASHES;
+        case historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL:
+        case historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY:
+        case historian.metrics.Csv.GC_PAUSE_FOREGROUND:
+          return historian.metrics.Csv.GC_PAUSE;
+      }
+    }
+  }
+  return null;
+};
+historian.data.addUnavailableSeries_ = function(logToExtent, barGroups) {
+  var reportExtent = historian.historianV2Logs.getExtent(logToExtent, Object.keys(logToExtent));
+  if (!reportExtent) {
+    return;
+  }
+  var reportStart = reportExtent.min;
+  barGroups.getAll().forEach(function(group) {
+    var groupName = group.name;
+    var logStart = null;
+    var logSources = {};
+    group.series.forEach(function(series) {
+      if (series.source in logToExtent) {
+        var start = logToExtent[series.source].min;
+        if (!logStart || start < logStart) {
+          logStart = start;
+          var $jscomp$compprop5 = {};
+          logSources = ($jscomp$compprop5[series.source] = true, $jscomp$compprop5);
+        } else {
+          if (start == logStart) {
+            logSources[series.source] = true;
+          }
+        }
+      }
+    });
+    if (!logStart || reportStart >= logStart) {
+      return;
+    }
+    group.series.unshift({name:historian.metrics.typedMetricName(historian.metrics.UNAVAILABLE_TYPE, groupName), type:historian.metrics.UNAVAILABLE_TYPE, values:[{startTime:reportStart, endTime:logStart, value:Object.keys(logSources).join(", ")}], cluster:false, source:historian.historianV2Logs.Sources.GENERATED});
+  });
+};
+historian.data.addEntry = function(allSeries, entryInfo, logToExtent) {
+  var series = allSeries.get(entryInfo.source, entryInfo.seriesName);
+  if (!series) {
+    series = ({name:entryInfo.seriesName, source:entryInfo.source, type:entryInfo.type, values:[], cluster:true});
+    allSeries.add(series);
+  }
+  var entry = {startTime:entryInfo.startTime, endTime:entryInfo.endTime, value:entryInfo.value};
+  if (entryInfo.uid != null) {
+    entry.uid = entryInfo.uid;
+  }
+  switch(entryInfo.seriesName) {
+    case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+    case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+      if (entry.endTime == historian.constants.UNKNOWN_TIME) {
+        entry.endTime = logToExtent[entryInfo.source].max;
+        entry.unknownEndTime = true;
+      }
+      break;
+  }
+  series.values.push(entry);
+};
+historian.data.createTicks_ = function(name, series, cluster) {
+  var values = [];
+  series.values.forEach(function(v) {
+    values.push({startTime:v.startTime, endTime:v.startTime, value:v.value});
+  });
+  return {name:name, source:series.source, type:"int", values:values, cluster:cluster};
+};
+historian.data.splitLPS_ = function(value) {
+  var parts = value.split("~");
+  goog.asserts.assert(parts.length == 3);
+  return {name:parts[0], time:parts[1], count:Number(parts[2])};
+};
+historian.data.splitCPUUsage_ = function(value) {
+  var parts = value.split("~");
+  goog.asserts.assert(parts.length == 3);
+  return {name:parts[0], userTime:parts[1], systemTime:parts[2]};
+};
+historian.data.splitRunningValues_ = function(running) {
+  var split = [];
+  running.values.forEach(function(r) {
+    var values = r.value.split("|");
+    var processed = [];
+    values.forEach(function(v) {
+      var parts = v.split("~");
+      goog.asserts.assert(parts.length == 3 || parts.length == 2);
+      var startTime = parts[0];
+      if (parts.length == 2) {
+        var endTime = startTime;
+        var reason = parts[1];
+      } else {
+        var endTime = parts[1];
+        var reason = parts[2];
+      }
+      processed.push({startTime:parseInt(startTime, 10), endTime:parseInt(endTime, 10), value:reason});
+    });
+    split.push({startTime:r.startTime, endTime:r.endTime, services:processed});
+  });
+  return split;
+};
+historian.data.aggregateData_ = function(values) {
+  if (values.length == 0) {
+    return [];
+  }
+  var first = values[0];
+  first.id = 0;
+  var aggregatedEntries = [{startTime:first.startTime, endTime:first.endTime, services:[first]}];
+  for (var i = 1, current;current = values[i];i++) {
+    current.id = i;
+    var curStart = current.startTime;
+    var curEnd = current.endTime;
+    var numAggregated = aggregatedEntries.length;
+    if (curStart >= aggregatedEntries[numAggregated - 1].endTime) {
+      aggregatedEntries.push({startTime:curStart, endTime:curEnd, services:[current]});
+      continue;
+    }
+    var done = false;
+    for (var j = 0;j < aggregatedEntries.length;j++) {
+      var entry = aggregatedEntries[j];
+      if (entry.endTime < curStart || entry.startTime > curEnd) {
+        continue;
+      }
+      if (curStart == entry.startTime) {
+        if (curEnd < entry.endTime) {
+          var newEntry = {startTime:curEnd, endTime:entry.endTime, services:entry.services.slice()};
+          entry.endTime = curEnd;
+          entry.services.push(current);
+          aggregatedEntries.splice(j + 1, 0, newEntry);
+          done = true;
+          break;
+        } else {
+          if (curEnd == entry.endTime) {
+            entry.services.push(current);
+            done = true;
+            break;
+          } else {
+            entry.services.push(current);
+            curStart = entry.endTime;
+          }
+        }
+      } else {
+        if (curStart > entry.startTime) {
+          var newEntry = {startTime:curStart, endTime:entry.endTime, services:entry.services.slice()};
+          entry.endTime = curStart;
+          aggregatedEntries.splice(j + 1, 0, newEntry);
+        }
+      }
+    }
+    if (!done) {
+      aggregatedEntries.push({startTime:curStart, endTime:curEnd, services:[current]});
+    }
+  }
+  return aggregatedEntries;
+};
+historian.data.mergeSplitEntries = function(entries) {
+  for (var i = entries.length - 1;i >= 1;i--) {
+    var curEntry = entries[i];
+    var prevEntry = entries[i - 1];
+    if (!curEntry.services || !prevEntry.services) {
+      break;
+    }
+    if (curEntry.services.length == 1 && prevEntry.services.length == 1) {
+      var curEvent = curEntry.services[0];
+      var prevEvent = prevEntry.services[0];
+      if (curEvent.hasOwnProperty("id") && prevEvent.hasOwnProperty("id") && curEvent.id == prevEvent.id) {
+        prevEntry.endTime = curEntry.endTime;
+        entries.splice(i, 1);
+      }
+    }
+  }
+};
+function createKernelUptimeEntry_(runningStart, start, end, wakeupReasons, wakelockClassification) {
+  return {startTime:start, endTime:end, services:wakeupReasons.map(function(wr) {
+    return {startTime:start, endTime:end, value:{wakeReason:wr, wakelockCategory:wakelockClassification}};
+  })};
+}
+historian.data.categorizeRunning = function(running, wakelocks) {
+  var categorized = [];
+  var wakelockIndex = 0;
+  running.forEach(function(r) {
+    var curStartTime = r.startTime;
+    var allWakeReasons = r.services.slice();
+    var mostRelevantWakeReasons = function(startTime, endTime) {
+      if (allWakeReasons.length == 0) {
+        return ["No wakeup reason"];
+      }
+      var num = 1;
+      for (;num < allWakeReasons.length;num++) {
+        var wr = allWakeReasons[num];
+        var intersection = historian.utils.inTimeRange(startTime, endTime, [{startTime:wr.startTime, endTime:wr.startTime, value:wr.value}]);
+        if (!intersection.length > 0) {
+          break;
+        }
+      }
+      var res = allWakeReasons.slice(0, num).map(function(wr) {
+        return wr.value;
+      });
+      allWakeReasons.splice(0, num);
+      return res;
+    };
+    var intersectingUserspaceWakelock = false;
+    while (wakelockIndex < wakelocks.length) {
+      var w = wakelocks[wakelockIndex];
+      var intersection = historian.utils.getIntersection(curStartTime, r.endTime, w.startTime, w.endTime);
+      if (intersection.length > 0) {
+        var intersectStart = intersection[0];
+        var intersectEnd = intersection[1];
+        if (curStartTime < intersectStart) {
+          var e = createKernelUptimeEntry_(r.startTime, curStartTime, intersectStart, mostRelevantWakeReasons(curStartTime, intersectStart), historian.metrics.KERNEL_UPTIME_WITH_USERSPACE);
+          categorized.push(e);
+          curStartTime = intersectStart;
+        }
+        intersectingUserspaceWakelock = true;
+        curStartTime = intersectEnd;
+      }
+      if (w.endTime <= r.endTime) {
+        wakelockIndex++;
+      } else {
+        break;
+      }
+    }
+    if (curStartTime != r.endTime) {
+      var category = historian.metrics.KERNEL_UPTIME_WITH_USERSPACE;
+      if (!intersectingUserspaceWakelock) {
+        category = historian.metrics.KERNEL_UPTIME_NO_USERSPACE;
+      }
+      var e = createKernelUptimeEntry_(r.startTime, curStartTime, r.endTime, mostRelevantWakeReasons(curStartTime, r.endTime), category);
+      categorized.push(e);
+    }
+  });
+  return categorized;
+};
+function compareEntries(e1, e2) {
+  return e1.startTime - e2.startTime || e1.endTime - e2.endTime;
+}
+historian.data.CLUSTER_DISTANCE_MULTIPLE_ = 8;
+historian.data.cluster = function(seriesData, minDuration) {
+  var clusteredSeriesData = [];
+  seriesData.forEach(function(seriesGroup) {
+    var clusteredGroup = {name:seriesGroup.name, index:seriesGroup.index, series:[], source:seriesGroup.source};
+    clusteredSeriesData.push(clusteredGroup);
+    seriesGroup.series.forEach(function(series) {
+      var clusteredValues = [];
+      clusteredValues = historian.data.clusterSingle_(series, minDuration);
+      clusteredGroup.series.push({name:series.name, type:series.type, values:clusteredValues, originalValues:series.originalValues, color:series.color, cluster:series.cluster, source:series.source});
+    });
+  });
+  return clusteredSeriesData;
+};
+historian.data.clusterSingle_ = function(series, minDuration) {
+  var seriesData = [];
+  if (!series.cluster) {
+    series.values.forEach(function(v) {
+      seriesData.push(new historian.data.ClusterEntry(v, forceSingleCount));
+    });
+    return seriesData;
+  }
+  var startIndex = 0;
+  var forceSingleCount = series.name == historian.metrics.Csv.CPU_RUNNING;
+  while (startIndex < series.values.length && !historian.data.isNonBlankEntry_(series, series.values[startIndex])) {
+    startIndex++;
+  }
+  if (startIndex == series.values.length) {
+    return seriesData;
+  }
+  var clusteredEntry = new historian.data.ClusterEntry(series.values[startIndex], forceSingleCount);
+  for (var i = startIndex + 1;i < series.values.length;i++) {
+    var d = series.values[i];
+    if (!historian.data.isNonBlankEntry_(series, d)) {
+      continue;
+    }
+    var greatestClusterEndTime = clusteredEntry.firstEntryEndTime + minDuration * historian.data.CLUSTER_DISTANCE_MULTIPLE_;
+    if (d.startTime >= greatestClusterEndTime) {
+      seriesData.push(clusteredEntry);
+      clusteredEntry = new historian.data.ClusterEntry(d, forceSingleCount);
+    } else {
+      if (historian.data.duration(d) >= minDuration && clusteredEntry.activeDuration >= minDuration) {
+        seriesData.push(clusteredEntry);
+        clusteredEntry = new historian.data.ClusterEntry(d, forceSingleCount);
+      } else {
+        clusteredEntry.add_(d, forceSingleCount);
+      }
+    }
+  }
+  seriesData.push(clusteredEntry);
+  return seriesData;
+};
+historian.data.ClusterEntryValue;
+historian.data.ClusterEntry = function(d, forceSingleCount) {
+  this.clusteredValues = {};
+  this.startTime = d.startTime;
+  this.endTime = d.endTime;
+  this.firstEntryEndTime = d.endTime;
+  this.clusteredCount = 0;
+  this.activeDuration = 0;
+  this.sorted = [];
+  this.add_(d, forceSingleCount);
+};
+historian.data.ClusterEntry.prototype.add_ = function(d, forceSingleCount) {
+  this.sorted.push(d);
+  if (this.endTime < d.endTime) {
+    this.endTime = d.endTime;
+  }
+  this.activeDuration += historian.data.duration(d);
+  var entries = d.services || [d];
+  var totalCount = 0;
+  entries.forEach(function(entry) {
+    var key = historian.data.ClusterEntry.key_(entry);
+    if (!(key in this.clusteredValues)) {
+      this.clusteredValues[key] = {count:0, duration:0, value:entry.value, ids:{}, extra:[]};
+    }
+    var hasId = entry.hasOwnProperty("id");
+    if (!hasId || !(entry.id in this.clusteredValues[key].ids)) {
+      this.clusteredValues[key].count++;
+      totalCount++;
+    }
+    if (hasId) {
+      this.clusteredValues[key].ids[entry.id] = true;
+    }
+    var duration = historian.data.duration(d);
+    if (d.services && !hasId) {
+      duration = historian.data.duration(entry);
+      this.clusteredValues[key].extra.push(entry);
+    }
+    this.clusteredValues[key].duration += duration;
+  }, this);
+  this.clusteredCount += forceSingleCount ? 1 : totalCount;
+};
+historian.data.ClusterEntry.key_ = function(entry) {
+  return entry.hasOwnProperty("uid") ? JSON.stringify({value:entry.value, uid:entry.uid}) : JSON.stringify(entry.value);
+};
+historian.data.ClusterEntry.prototype.getSortedValues = function(opt_byCount) {
+  var sorted = [];
+  for (var key in this.clusteredValues) {
+    sorted.push(this.clusteredValues[key]);
+  }
+  sorted.sort(function(a, b) {
+    return opt_byCount ? b.count - a.count : b.duration - a.duration;
+  });
+  return sorted;
+};
+historian.data.ClusterEntry.prototype.getMaxValue = function() {
+  var maxValue = "";
+  for (var v in this.clusteredValues) {
+    var duration = this.clusteredValues[v].duration;
+    if (maxValue == "") {
+      maxValue = v;
+    } else {
+      var curMaxDuration = this.clusteredValues[maxValue].duration;
+      if (duration > curMaxDuration) {
+        maxValue = v;
+      }
+    }
+  }
+  return this.clusteredValues[maxValue].value;
+};
+historian.data.ClusterEntry.prototype.getIds = function() {
+  var ids = {};
+  for (var key in this.clusteredValues) {
+    for (var id in this.clusteredValues[key].ids) {
+      ids[id] = true;
+    }
+  }
+  return Object.keys(ids).map(function(id) {
+    return parseInt(id, 10);
+  }).sort(function(a, b) {
+    return a - b;
+  });
+};
+historian.data.BLANK_VALUES_ = {};
+historian.data.BLANK_VALUES_[historian.metrics.Csv.DATA_CONNECTION] = "none";
+historian.data.isNonBlankEntry_ = function(serie, d) {
+  if (serie.type == "int" && d.value == 0 && serie.name != historian.metrics.Csv.BRIGHTNESS) {
+    return false;
+  }
+  if (serie.name in historian.data.BLANK_VALUES_) {
+    if (historian.data.BLANK_VALUES_[serie.name] == d.value) {
+      return false;
+    }
+  }
+  return true;
+};
+historian.data.getWakelockData_ = function(allSeries) {
+  var values = [];
+  var wakelockIn = allSeries.getBatteryHistoryData(historian.metrics.Csv.WAKELOCK_IN);
+  if (wakelockIn) {
+    values = wakelockIn.values;
+  }
+  var wakelockHeld = allSeries.getBatteryHistoryData(historian.metrics.Csv.WAKE_LOCK_HELD);
+  if (wakelockHeld) {
+    values = values.concat(wakelockHeld.values);
+  }
+  return historian.data.aggregateData_(values.sort(compareEntries));
+};
+historian.data.sampleData = function(data) {
+  var values = [];
+  var max = 0;
+  var numReadings = 0;
+  var startTime = 0;
+  var endTime = 0;
+  var pushValue = function() {
+    if (numReadings) {
+      values.push({startTime:startTime, endTime:endTime, value:max});
+    }
+  };
+  data.forEach(function(d) {
+    var secs = historian.time.secsFromMs(d.startTime);
+    if (secs != historian.time.secsFromMs(startTime)) {
+      pushValue();
+      numReadings = 0;
+      max = 0;
+      startTime = d.startTime;
+    }
+    endTime = d.endTime;
+    max = Math.max(d.value, max);
+    numReadings++;
+  });
+  pushValue();
+  return values;
+};
+historian.data.duration = function(d) {
+  return d.endTime - d.startTime;
+};
+historian.data.bucketWakeups = function(reportStart, runningGroup, bucketSize) {
+  goog.asserts.assert(bucketSize > 0);
+  var idx = goog.array.findIndex(runningGroup.series, function(series) {
+    return series.name == historian.metrics.Csv.CPU_RUNNING && series.source == historian.historianV2Logs.Sources.BATTERY_HISTORY;
+  });
+  if (idx == -1) {
+    return [];
+  }
+  var running = runningGroup.series[idx].values;
+  var wakeupToData = {};
+  running.forEach(function(entry) {
+    entry.services.forEach(function(wakeupEntry) {
+      var wakeupName = wakeupEntry.value.trim();
+      if (!(wakeupName in wakeupToData)) {
+        wakeupToData[wakeupName] = [];
+      }
+      wakeupToData[wakeupName].push(wakeupEntry);
+    });
+  });
+  var wakeupToCounts = {};
+  for (var wakeup in wakeupToData) {
+    var times = wakeupToData[wakeup].map(function(entry) {
+      return entry.endTime;
+    });
+    wakeupToCounts[wakeup] = historian.data.bucket(reportStart, times, bucketSize);
+  }
+  return wakeupToCounts;
+};
+historian.data.bucket = function(reportStart, times, bucketSize) {
+  goog.asserts.assert(bucketSize > 0);
+  if (times.length == 0) {
+    return [];
+  }
+  var bucketStart = null;
+  var result = [];
+  var count = 0;
+  times.forEach(function(time) {
+    var timeDiff = time - reportStart;
+    var bucket = reportStart + Math.floor(timeDiff / bucketSize) * bucketSize;
+    if (bucketStart && bucket != bucketStart) {
+      result.push({bucketMs:bucketStart, count:count});
+      count = 0;
+    }
+    bucketStart = bucket;
+    count++;
+  });
+  result.push({bucketMs:bucketStart, count:count});
+  return result;
+};
+historian.data.extractAppTransitions = function(sysuiActions) {
+  var transitions = [];
+  var getClosestTransition = function(event) {
+    var parts = event.value.split(",");
+    var transitionId = parts[0];
+    var time = event.startTime;
+    switch(parseInt(transitionId, 10)) {
+      case historian.sysui.Transition.DELAY_MS:
+      case historian.sysui.Transition.STARTING_WINDOW_DELAY_MS:
+      case historian.sysui.Transition.WINDOWS_DRAWN_DELAY_MS:
+        var delayMs = parts[1];
+        if (isNaN(delayMs)) {
+          console.log("encountered NaN delay ms: " + parts[1]);
+        } else {
+          time -= delayMs;
+        }
+    }
+    return transitions.reduce(function(curClosest, transition) {
+      if (transitionId in transition.value) {
+        return curClosest;
+      } else {
+        if (!curClosest) {
+          return transition;
+        } else {
+          var curClosestDiff = Math.abs(time - curClosest.startTime);
+          var tranDiff = Math.abs(time - transition.startTime);
+          return curClosestDiff < tranDiff ? curClosest : transition;
+        }
+      }
+    }, null);
+  };
+  for (var i = 0;i < sysuiActions.length;i++) {
+    var curEvent = sysuiActions[i];
+    var transitionId = curEvent.value.split(",")[0];
+    if (!historian.sysui.isTransition(parseInt(transitionId, 10))) {
+      continue;
+    }
+    var closestTransition = getClosestTransition(curEvent);
+    if (!closestTransition) {
+      var $jscomp$compprop6 = {};
+      transitions.push({startTime:curEvent.startTime, endTime:curEvent.endTime, value:($jscomp$compprop6[transitionId] = curEvent, $jscomp$compprop6)});
+    } else {
+      closestTransition.value[transitionId] = curEvent;
+      closestTransition.endTime = curEvent.endTime;
+    }
+    sysuiActions.splice(i, 1);
+    i--;
+  }
+  return transitions;
+};
+goog.provide("historian.Bars");
+goog.require("goog.array");
+goog.require("goog.string");
+goog.require("historian.Context");
+goog.require("historian.Tooltip");
+goog.require("historian.appstats");
+goog.require("historian.color");
+goog.require("historian.constants");
+goog.require("historian.data");
+goog.require("historian.historianV2Logs");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.sysui");
+goog.require("historian.tables");
+goog.require("historian.time");
+goog.require("historian.utils");
+goog.scope(function() {
+  var RENDERED_BAR_ = ".bar";
+  var SHOW_BARS_TOGGLE_ = ".show-bars";
+  var REGEXP_FILTER_ = 'input[name="regexp-search"]';
+  var ROW_MAX_ = 100;
+  historian.Bars = function(context, barData, levelData, timeToDelta, state, powerEstimator, opt_container) {
+    this.barData_ = barData;
+    this.levelData_ = levelData;
+    this.context_ = context;
+    this.groupsToRender_ = this.barData_.getData();
+    this.tooltip_;
+    this.highlightedMetrics_ = {};
+    this.timeToDelta_ = timeToDelta;
+    this.state_ = state;
+    this.powerEstimator_ = powerEstimator;
+    this.hovered = null;
+    this.legendTooltip_ = null;
+    this.container_ = opt_container || null;
+    this.d3Container_ = this.container_ ? d3.select((this.container_.get(0))) : null;
+    this.drag_ = d3.drag().on("start", this.onDragStart_.bind(this)).on("drag", this.createOnDragHandler_(this)).on("end", this.createDragEndHandler_(this)).subject({x:0, y:0});
+    this.dragging_ = false;
+    this.addAppSelectorListener_();
+    if (this.container_) {
+      this.levelData_.registerListener(function() {
+        this.container_.find(".graph").toggleClass("faded", this.levelData_.getConfig().isRateOfChange);
+      }.bind(this));
+      this.container_.find(SHOW_BARS_TOGGLE_).change(function(event) {
+        this.container_.find(RENDERED_BAR_).toggle($(event.target).is(":checked"));
+      }.bind(this));
+      this.container_.find(REGEXP_FILTER_).on("input", function(event) {
+        var input = $(event.target);
+        var isValid = historian.utils.isValidRegExp((input.val()));
+        input.toggleClass("error", !isValid);
+        if (isValid) {
+          this.updateSeries_();
+        }
+      }.bind(this));
+    }
+  };
+  historian.Bars.ROW_LABEL_HEIGHT_PX = 10;
+  historian.Bars.LABEL_HEADING_X_OFFSET_PX_ = 0;
+  historian.Bars.LABEL_X_OFFSET_PX_ = historian.Context.MARGINS.LEFT - 20;
+  historian.Bars.LABEL_Y_OFFSET_PX_ = 20;
+  historian.Bars.REMOVE_OFFSET_PX_ = historian.Context.MARGINS.LEFT - 15;
+  historian.Bars.MIN_BAR_WIDTH_PX_ = 2;
+  historian.Bars.HUMAN_READABLE_TIME_UNKNOWN_ = "unknown";
+  historian.Bars.REMOVE_METRIC_CLASS_ = ".remove";
+  historian.Bars.prototype.onDragStart_ = function() {
+    if (!this.d3Container_) {
+      return;
+    }
+    this.dragging_ = true;
+    d3.event.sourceEvent.stopPropagation();
+    this.d3Container_.selectAll(historian.Bars.REMOVE_METRIC_CLASS_).style("visibility", "hidden");
+  };
+  historian.Bars.prototype.createOnDragHandler_ = function(bars) {
+    return function(d) {
+      if (!bars.d3Container_) {
+        return;
+      }
+      var rowsMoved = bars.rowsToMove_(d.index, d3.event.y);
+      var draggedTranslate = rowsMoved * bars.getRowHeight_();
+      var destIndex = d.index - rowsMoved;
+      var min = Math.min(d.index, destIndex);
+      var max = Math.max(d.index, destIndex);
+      bars.barData_.getData().forEach(function(group) {
+        var yTranslate = 0;
+        if (group.index >= min && group.index <= max) {
+          if (d.index == group.index) {
+            yTranslate = draggedTranslate;
+          } else {
+            yTranslate = bars.getRowHeight_();
+            if (draggedTranslate > 0) {
+              yTranslate *= -1;
+            }
+          }
+        }
+        var transform = "translate(" + 0 + "," + yTranslate + ")";
+        var groupToMove = bars.d3Container_.selectAll("#series" + group.index);
+        groupToMove.attr("transform", transform);
+        bars.d3Container_.selectAll(".series-label").filter(".index" + group.index).attr("transform", transform);
+      });
+    };
+  };
+  historian.Bars.prototype.createDragEndHandler_ = function(bars) {
+    return function(d) {
+      if (!bars.d3Container_) {
+        return;
+      }
+      var rowsMoved = bars.rowsToMove_(d.index, d3.event.y);
+      bars.barData_.modifyIndex(d.source, d.name, d.index - rowsMoved);
+      bars.d3Container_.selectAll(historian.Bars.REMOVE_METRIC_CLASS_).style("visibility", "visible");
+      bars.dragging_ = false;
+    };
+  };
+  historian.Bars.prototype.rowsToMove_ = function(originalIndex, yDragged) {
+    var rows = Math.round(yDragged / this.getRowHeight_());
+    var toIndex = originalIndex - rows;
+    toIndex = Math.max(0, Math.min(this.barData_.getMaxIndex(), toIndex));
+    return originalIndex - toIndex;
+  };
+  historian.Bars.prototype.render = function() {
+    this.update();
+  };
+  historian.Bars.prototype.highlightMetrics = function(metrics) {
+    this.highlightedMetrics_ = {};
+    metrics.forEach(function(metric) {
+      this.highlightedMetrics_[metric] = true;
+    }, this);
+    this.groupsToRender_.forEach(function(series) {
+      var label = this.context_.svg.select('.series-label[name="' + series.name + '"]');
+      label.classed("highlighted", this.highlightedMetrics_[series.name] != null);
+    }, this);
+    this.renderLabels_();
+  };
+  historian.Bars.prototype.update = function() {
+    this.updateSeries_();
+    this.renderDividerLines_();
+    if (this.tooltip_) {
+      this.tooltip_.hide();
+    }
+    if (this.legendTooltip_) {
+      this.legendTooltip_.hide();
+    }
+  };
+  historian.Bars.prototype.renderLabels_ = function() {
+    this.context_.svg.selectAll(".series-label-group").remove();
+    var labelGroup = this.context_.svg.append("g").attr("class", "series-label-group").attr("transform", "translate(0," + historian.Context.MARGINS.TOP + ")");
+    var enterGroups = labelGroup.selectAll(".series-label").data(this.groupsToRender_).enter().append("g").merge(labelGroup).attr("transform", function(group) {
+      return "translate(0," + this.getRowY(group.index + 1) + ")";
+    }.bind(this));
+    var hideLegend = function() {
+      if (this.legendTooltip_) {
+        this.legendTooltip_.hide();
+        this.legendTooltip_ = null;
+      }
+    }.bind(this);
+    var showLegend = function(group) {
+      hideLegend();
+      if (group.source == historian.historianV2Logs.Sources.HEADING || this.dragging_) {
+        return;
+      }
+      var logSources = {};
+      group.series.forEach(function(series) {
+        if (series.type != historian.metrics.UNAVAILABLE_TYPE) {
+          logSources[series.source] = true;
+        }
+      });
+      var lines = ["<b>" + group.name + "</b>", "From logs: " + Object.keys(logSources).join(", ")];
+      var desc = historian.metrics.descriptors[group.name];
+      if (desc) {
+        lines.push(desc);
+      }
+      this.barData_.getLegend(group.name).forEach(function(entry) {
+        var rectHtml = $("<div/>", {"class":entry.isCircle ? "legend-item circle" : "legend-item", css:{backgroundColor:entry.color}}).prop("outerHTML");
+        lines.push(rectHtml + entry.value);
+      });
+      this.legendTooltip_ = new historian.Tooltip(lines, this.state_, "help-tooltip");
+    }.bind(this);
+    var rowHeight = this.getRowHeight_();
+    enterGroups.append("rect").attr("x", 0).attr("y", 0).attr("width", historian.Context.MARGINS.LEFT).attr("height", rowHeight).attr("fill-opacity", 0);
+    enterGroups.append("text").attr("name", function(group) {
+      return group.name;
+    }).attr("class", function(group) {
+      var classes = "series-label";
+      if (group.name in historian.metrics.unreliableMetrics) {
+        classes += " unreliable";
+      }
+      if (group.source == historian.historianV2Logs.Sources.HEADING) {
+        classes += " heading";
+      }
+      classes += " index" + group.index;
+      return classes;
+    }).attr("x", function(group) {
+      return group.source == historian.historianV2Logs.Sources.HEADING ? historian.Bars.LABEL_HEADING_X_OFFSET_PX_ : historian.Bars.LABEL_X_OFFSET_PX_;
+    }).attr("y", function(group) {
+      return rowHeight / 2 + historian.Bars.ROW_LABEL_HEIGHT_PX / 2;
+    }.bind(this)).text(function(group) {
+      switch(group.name) {
+        case historian.metrics.Csv.BACKGROUND_COMPILATION:
+          return "Background compilation (dex2oat)";
+        case historian.metrics.Csv.WAKELOCK_IN:
+          return "Userspace wakelock (all)";
+        case historian.metrics.Csv.WAKE_LOCK_HELD:
+          return "Userspace wakelock";
+        case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+          return "Foreground";
+        case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+          return "Background";
+        case historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND:
+        case historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND:
+        case historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND:
+        case historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND:
+          return group.name.substr(group.name.indexOf(" ") + 1);
+      }
+      if (group.name in historian.metrics.unreliableMetrics) {
+        return group.name + " * ";
+      }
+      if (group.name in historian.metrics.logcatMetrics) {
+        return group.name + " (logcat)";
+      }
+      return group.name;
+    }).on("mouseover", function(group) {
+      showLegend(group);
+    }).on("mouseout", function(group) {
+      hideLegend();
+    }).call(this.drag_);
+    if (historian.utils.isForeignObjectSupported()) {
+      enterGroups.append("svg:foreignObject").attr("x", historian.Bars.REMOVE_OFFSET_PX_).attr("y", rowHeight / 2).attr("font-size", "1.25em").style("line-height", 0).append("xhtml:span").html("&times").attr("class", historian.Bars.REMOVE_METRIC_CLASS_.slice(1)).style("opacity", 0).on("click", function(group) {
+        this.barData_.removeGroup(group.source, group.name);
+      }.bind(this));
+    }
+    enterGroups.on("mouseover", function(group) {
+      if (group.source == historian.historianV2Logs.Sources.HEADING) {
+        return;
+      }
+      d3.select(this).select(historian.Bars.REMOVE_METRIC_CLASS_).style("opacity", 1);
+    }).on("mouseout", function(group) {
+      d3.select(this).select(historian.Bars.REMOVE_METRIC_CLASS_).style("opacity", 0);
+    });
+    var extraLabels = [];
+    if (Object.keys(historian.metrics.unreliableMetrics).length > 0) {
+      extraLabels.push({"class":"unreliable", text:"* unreliable metric"});
+    }
+    var selectedUid = this.getSelectedUid_();
+    if (selectedUid != null) {
+      extraLabels.push({"class":"app-specific", text:"filtered for UID " + selectedUid});
+    }
+    extraLabels.forEach(function(label, idx) {
+      labelGroup.append("text").attr("class", "series-label " + label["class"]).text(label.text).attr("x", historian.Bars.LABEL_X_OFFSET_PX_).attr("y", this.context_.visSize[1] + historian.Bars.LABEL_Y_OFFSET_PX_ * (idx + 1));
+    }, this);
+    this.groupsToRender_.forEach(function(group) {
+      var label = this.context_.svg.select('.series-label[name="' + group.name + '"]');
+      label.classed("highlighted", !!this.highlightedMetrics_[group.name]);
+      var hasAppSpecific = group.series.some(function(series) {
+        return series.name in historian.metrics.appSpecificMetrics;
+      });
+      label.classed("app-specific", hasAppSpecific && selectedUid != null);
+    }, this);
+  };
+  historian.Bars.prototype.renderSeries_ = function(data) {
+    var clusteredSeries = this.cluster(data);
+    var seriesGroups = this.context_.svgBars.selectAll(".bars-group").data(clusteredSeries, function(series) {
+      return historian.metrics.hash(series) + series.index;
+    });
+    var mergedSeriesGroups = seriesGroups.enter().append("g").attr("id", function(series) {
+      return "series" + series.index;
+    }).attr("class", "bars-group").merge(seriesGroups);
+    seriesGroups.exit().remove();
+    var seriesElems = mergedSeriesGroups.selectAll("g").data(function(d) {
+      return d.series;
+    });
+    seriesElems.enter().append("g").attr("id", function(series) {
+      var seriesHash = historian.metrics.hash(series);
+      return historian.utils.toValidID("series_" + seriesHash);
+    }).merge(seriesElems);
+    seriesElems.exit().remove();
+    var barHeight = this.getRowY(.3) - this.getRowY(.7);
+    var rowHeight = this.getRowHeight_();
+    clusteredSeries.forEach(function(seriesGroup) {
+      seriesGroup.series.forEach(function(series) {
+        var seriesHash = historian.metrics.hash(series);
+        var seriesId = "#" + historian.utils.toValidID("series_" + seriesHash);
+        var g = this.context_.svgBars.select(seriesId);
+        var isUnavailable = series.type == historian.metrics.UNAVAILABLE_TYPE;
+        var idx = seriesGroup.index;
+        var y = this.getSeriesTranslate(series, idx);
+        g.attr("transform", "translate(0," + y + ")");
+        var bars = g.selectAll(RENDERED_BAR_).data(series.values, function(bar) {
+          return bar.startTime + "_" + bar.clusteredCount;
+        });
+        var merged = null;
+        if (historian.metrics.renderAsCircles(series)) {
+          var maxValue = 20;
+          var rowScale = d3.scaleLinear().domain([1, maxValue]).range([barHeight / 4, barHeight]);
+          merged = bars.enter().append("circle").merge(bars).attr("r", function(bar) {
+            if (series.type == historian.metrics.ERROR_TYPE) {
+              return rowScale(maxValue);
+            }
+            return rowScale(Math.min(bar.clusteredCount, maxValue));
+          });
+        } else {
+          merged = bars.enter().append("rect").merge(bars).attr("width", function(bar) {
+            return this.drawAdjustedEndTime_.bind(this, bar)() - this.context_.xScale(bar.startTime);
+          }.bind(this)).attr("height", isUnavailable ? rowHeight : barHeight);
+        }
+        var options = {copy:{name:"Copy Tooltip Contents to Clipboard"}};
+        var containerSelector = this.container_ ? this.container_.selector : "";
+        var location = this.context_.location;
+        var tooltipTextFn = this.tooltipText_.bind(this);
+        $.contextMenu({selector:containerSelector + " " + seriesId + " .bar", callback:function(key, option) {
+          var jQueryElem = $(this).get()[0];
+          var cluster = d3.select(jQueryElem).data()[0];
+          switch(key) {
+            case "copy":
+              var text = tooltipTextFn(series, cluster, location, false).join("\n");
+              historian.utils.copyToClipboard(text);
+              break;
+            default:
+              console.log("context menu unknown key: " + key);
+          }
+        }, items:options});
+        merged.on("mouseover", function(bar) {
+          this.hovered = {bar:bar, series:series};
+        }.bind(this)).on("mouseleave", function() {
+          this.hideSeriesInfo();
+          this.hovered = null;
+        }.bind(this));
+        merged.attr("transform", function(bar) {
+          return "translate(" + this.context_.xScale(bar.startTime) + ",0)";
+        }.bind(this)).attr("class", isUnavailable ? "bar unavailable" : "bar");
+        var color = function(bar) {
+          switch(series.name) {
+            case historian.metrics.Csv.APP_TRANSITIONS:
+              var value = "Unknown";
+              bar.getSortedValues().some(function(clusterValue) {
+                var transition = clusterValue.value;
+                if (historian.sysui.Transition.PROCESS_RUNNING in transition) {
+                  var event = transition[historian.sysui.Transition.PROCESS_RUNNING];
+                  value = event.value.split(",")[1];
+                  return true;
+                }
+                return false;
+              });
+              switch(value) {
+                case "true":
+                  value = "Warm process start";
+                  break;
+                case "false":
+                  value = "Cold process start";
+                  break;
+                default:
+                  console.log("got unknown PROCESS_RUNNING value: " + value);
+              }return series.color(value);
+            case historian.metrics.Csv.CONNECTIVITY:
+              var split = bar.getMaxValue().split(":");
+              return series.color(split[0]);
+            case historian.metrics.Csv.BACKGROUND_COMPILATION:
+              var typeToCount = {};
+              bar.getSortedValues().forEach(function(clusterValue) {
+                var type = clusterValue.value.split(" ")[0];
+                if (type != "Compilation" && type != "Verification") {
+                  type = "Other";
+                }
+                if (!(type in typeToCount)) {
+                  typeToCount[type] = 1;
+                } else {
+                  typeToCount[type]++;
+                }
+              });
+              var maxType = Object.keys(typeToCount).reduce(function(max, cur) {
+                if (!max) {
+                  return cur;
+                }
+                return typeToCount[cur] > typeToCount[max] ? cur : max;
+              }, null);
+              return series.color(maxType);
+            case historian.metrics.Csv.FOREGROUND_PROCESS:
+              return series.color(bar.getMaxValue());
+            case historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND:
+            case historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND:
+            case historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND:
+            case historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND:
+              var ids = bar.getIds();
+              var maxDur = ids.reduce(function(maxSoFar, id) {
+                var entry = series.originalValues[id];
+                return Math.max(maxSoFar, entry.endTime - entry.startTime);
+              }, 0);
+              return series.color(maxDur);
+            case historian.metrics.KERNEL_UPTIME:
+              return series.color(bar.getMaxValue().wakelockCategory);
+            case historian.metrics.Csv.WEARABLE_RPC:
+              var eventType = "direct";
+              for (var value in bar.clusteredValues) {
+                var eventTypeCandidate = bar.clusteredValues[value].value.split(":")[0];
+                if (eventTypeCandidate == "exception") {
+                  eventType = "exception";
+                  break;
+                } else {
+                  if (eventTypeCandidate == "cloud") {
+                    eventType = "cloud";
+                  }
+                }
+              }
+              return series.color(eventType);
+          }
+          if (historian.metrics.isAggregatedMetric(series.name)) {
+            return series.color(bar.clusteredCount);
+          }
+          return series.color(bar.getMaxValue());
+        };
+        var showBars = this.container_.find(SHOW_BARS_TOGGLE_).is(":checked");
+        var hatchPattern = "#" + this.container_.find("svg pattern").attr("id");
+        merged.style("fill", isUnavailable ? "url(" + hatchPattern + ")" : color).attr("stroke", color).style("display", showBars ? "inline" : "none");
+        bars.exit().remove();
+      }.bind(this));
+    }.bind(this));
+  };
+  historian.Bars.prototype.renderDividerLines_ = function() {
+    var lines = this.context_.seriesLinesGroup.selectAll(".series-divider").data(this.groupsToRender_.filter(function(group) {
+      return group.source != historian.historianV2Logs.Sources.HEADING;
+    }));
+    lines.enter().append("line").attr("class", "series-divider").merge(lines).attr("x1", 0).attr("x2", historian.Context.MARGINS.LEFT + this.context_.visSize[historian.constants.WIDTH]).attr("y1", function(group) {
+      return this.getRowY(group.index);
+    }.bind(this)).attr("y2", function(group) {
+      return this.getRowY(group.index);
+    }.bind(this));
+    lines.exit().remove();
+  };
+  historian.Bars.WAKE_LOCK_WARNING_MSG_HTML_ = ["Only the first app to acquire the wakelock is shown.", "Total wakelock duration is not attributed to only those apps listed.", "To enable full wakelock reporting, run:", "adb shell dumpsys batterystats --enable full-wake-history"];
+  historian.Bars.prototype.addAppSelectorListener_ = function() {
+    $("#appSelector").on("change", this.displaySelectedApp_.bind(this));
+  };
+  historian.Bars.prototype.getSelectedUid_ = function() {
+    var uid = null;
+    var e = $("#appSelector");
+    if (e.length) {
+      uid = parseInt(e.val(), 10);
+    }
+    return isNaN(uid) ? null : uid;
+  };
+  historian.Bars.prototype.updateSeries_ = function() {
+    this.renderLabels_();
+    var uid = this.getSelectedUid_();
+    var timeRange = this.context_.getViewableTimeRange();
+    var filteredData = [];
+    var regexp = (this.container_.find(REGEXP_FILTER_).val());
+    this.groupsToRender_.forEach(function(seriesGroup) {
+      var allSeries = [];
+      seriesGroup.series.forEach(function(series) {
+        var values = historian.utils.inTimeRange(timeRange.min, timeRange.max, series.values);
+        if (series.type != historian.metrics.UNAVAILABLE_TYPE && regexp && historian.utils.isValidRegExp(regexp)) {
+          values = this.filterByRegexp_(series.name, values, regexp);
+        }
+        if (uid != null && series.name in historian.metrics.appSpecificMetrics) {
+          values = this.filterServices(values, uid);
+        }
+        allSeries.push({name:series.name, source:series.source, type:series.type, color:series.color, values:values, originalValues:series.originalValues, cluster:series.cluster});
+      }, this);
+      filteredData.push({name:seriesGroup.name, index:seriesGroup.index, series:allSeries, source:seriesGroup.source});
+    }, this);
+    this.renderSeries_(filteredData);
+  };
+  historian.Bars.prototype.displaySelectedApp_ = function() {
+    this.updateSeries_();
+  };
+  historian.Bars.prototype.filter_ = function(data, callback) {
+    var matching = [];
+    data.forEach(function(d) {
+      if (d.services) {
+        var filtered = d.services.filter(callback);
+        if (filtered.length > 0) {
+          matching.push({startTime:d.startTime, endTime:d.endTime, services:filtered});
+        }
+      } else {
+        if (callback((d))) {
+          matching.push(d);
+        }
+      }
+    }, this);
+    return matching;
+  };
+  historian.Bars.prototype.filterByRegexp_ = function(series, data, regexp) {
+    return this.filter_(data, function(entry) {
+      var values = [];
+      var value = historian.color.valueFormatter(series, entry.value).value;
+      if (typeof value == "number") {
+        value = entry.value.toString();
+      } else {
+        if (value.hasOwnProperty("wakeReason")) {
+          value = value.wakeReason;
+        } else {
+          if (value.hasOwnProperty("logLine")) {
+            value = value.logLine;
+          }
+        }
+      }
+      if (typeof value != "string") {
+        return false;
+      }
+      values.push(value);
+      if (series.match(/^sysui/) != null) {
+        values.push(entry.value.replace(new RegExp(/^\d+/), historian.metrics.decodeSystemUiEvent));
+      }
+      var matchRegexp = function(value) {
+        return value.match(new RegExp(regexp, "i")) != null;
+      };
+      return values.some(matchRegexp);
+    });
+  };
+  historian.Bars.prototype.filterServices = function(data, uid) {
+    var matching = this.filter_(data, function(entry) {
+      return entry.uid == uid;
+    });
+    historian.data.mergeSplitEntries(matching);
+    return matching;
+  };
+  historian.Bars.prototype.drawAdjustedEndTime_ = function(d) {
+    var msPerPixel = this.context_.msPerPixel();
+    var adjustedEndTime = d.startTime + d.activeDuration;
+    var minDuration = Math.round(historian.Bars.MIN_BAR_WIDTH_PX_ * msPerPixel);
+    if (d.activeDuration < minDuration) {
+      adjustedEndTime = d.startTime + minDuration;
+    }
+    return this.context_.xScale(adjustedEndTime);
+  };
+  historian.Bars.prototype.cluster = function(data) {
+    var msPerPixel = this.context_.msPerPixel();
+    var clustered = historian.data.cluster(data, msPerPixel);
+    return clustered;
+  };
+  historian.Bars.prototype.bold_ = function(text, toHtml) {
+    return toHtml ? "<b>" + text + "</b>" : text;
+  };
+  historian.Bars.prototype.tooltipText_ = function(series, cluster, loc, toHtml) {
+    var endTime = historian.time.getTime(cluster.endTime, loc);
+    if (series.type == historian.metrics.UNAVAILABLE_TYPE) {
+      var msg = "The " + cluster.getMaxValue() + " log containing " + historian.metrics.baseMetric(series.type, series.name) + " events does not begin until " + endTime + ".";
+      return [msg];
+    }
+    var name = series.name;
+    switch(name) {
+      case historian.metrics.Csv.WAKE_LOCK_HELD:
+        name = "Wakelock held by at least 1 app";
+        break;
+      case historian.metrics.Csv.WAKELOCK_IN:
+        name = "Partial wakelock";
+        break;
+    }
+    var formattedLines = [this.bold_(name, toHtml), historian.time.getDate(cluster.startTime, loc), historian.time.getTime(cluster.startTime, loc) + " - " + endTime];
+    var startTime = cluster.startTime;
+    if (name == historian.metrics.Csv.LONG_WAKELOCK) {
+      startTime += 60 * historian.time.MSECS_IN_SEC;
+    }
+    var humanReadable = {start:this.timeToDelta_[startTime.toString()] || historian.Bars.HUMAN_READABLE_TIME_UNKNOWN_, end:this.timeToDelta_[cluster.endTime.toString()] || historian.Bars.HUMAN_READABLE_TIME_UNKNOWN_};
+    if (humanReadable.start != historian.Bars.HUMAN_READABLE_TIME_UNKNOWN_ || humanReadable.end != historian.Bars.HUMAN_READABLE_TIME_UNKNOWN_) {
+      formattedLines.push(humanReadable.start + " to " + humanReadable.end);
+    }
+    if (cluster.activeDuration != 0) {
+      formattedLines.push(this.bold_("active duration: ", toHtml) + historian.time.formatDuration(cluster.activeDuration));
+    }
+    formattedLines.push(cluster.clusteredCount + " occurences");
+    if (series.name == historian.metrics.Csv.CPU_RUNNING) {
+      var powerEvents = cluster.sorted.map(function(runningEvent) {
+        return this.powerEstimator_.getRunningPowerEvent(runningEvent);
+      }, this).filter(function(event) {
+        return event != null;
+      });
+      if (powerEvents.length > 0) {
+        var power = this.powerEstimator_.getEventsPower(powerEvents).toFixed(3);
+        formattedLines.push(this.bold_("Energy consumed: ", toHtml) + power + " mAh");
+      }
+    }
+    if (!toHtml) {
+      formattedLines.push("");
+      var res = this.getTable_(series, cluster);
+      if (res) {
+        var table = historian.tables.createTable(res.header, res.body);
+        formattedLines.push(historian.tables.toString(table));
+      }
+    } else {
+      formattedLines.push('<div id="values-container"></div>');
+    }
+    if (series.name == historian.metrics.Csv.WAKE_LOCK_HELD) {
+      var warning = historian.Bars.WAKE_LOCK_WARNING_MSG_HTML_.slice();
+      if (toHtml) {
+        warning.unshift('<span class="series-warning">');
+        warning.push("</span>");
+      }
+      formattedLines.push.apply(formattedLines, warning);
+    }
+    return formattedLines;
+  };
+  historian.Bars.prototype.showSeriesInfo = function() {
+    this.hideSeriesInfo();
+    if (!this.hovered) {
+      return;
+    }
+    var series = this.hovered.series;
+    var bar = this.hovered.bar;
+    var loc = this.context_.location;
+    var formattedLines = this.tooltipText_(series, bar, loc, true);
+    this.hideSeriesInfo();
+    this.tooltip_ = new historian.Tooltip(formattedLines, this.state_);
+    var res = this.getTable_(series, bar);
+    if (res) {
+      var tableDiv = $("#values-container");
+      $("<div />").html("<br>").insertBefore(tableDiv);
+      if (res.body.length > ROW_MAX_) {
+        $("<div />").html("Tooltip contents truncated to first " + ROW_MAX_ + " rows").insertBefore(tableDiv);
+        res.body = res.body.slice(0, ROW_MAX_);
+      }
+      var table = historian.tables.createTable(res.header, res.body);
+      $(table).addClass("values-table");
+      tableDiv.append(table);
+      this.tooltip_.adjustPosition();
+    }
+  };
+  historian.Bars.prototype.hideSeriesInfo = function() {
+    if (this.tooltip_) {
+      this.tooltip_.hide();
+    }
+  };
+  historian.Bars.prototype.getTable_ = function(series, cluster) {
+    if (series.type == "bool" && series.name != historian.metrics.Csv.SCREEN_ON) {
+      return null;
+    }
+    switch(series.name) {
+      case historian.metrics.Csv.AM_PROC_START:
+      case historian.metrics.Csv.AM_PROC_DIED:
+        return this.createAMProcTable_(cluster.sorted);
+      case historian.metrics.Csv.APP_TRANSITIONS:
+        return this.createTransitionsTable_(series, cluster);
+      case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+      case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+      case historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND:
+      case historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND:
+      case historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND:
+      case historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND:
+        return this.createBroadcastsTable_(series, cluster);
+      case historian.metrics.Csv.BACKGROUND_COMPILATION:
+      case historian.metrics.Csv.CHOREOGRAPHER_SKIPPED:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY:
+      case historian.metrics.Csv.GC_PAUSE_FOREGROUND:
+      case historian.metrics.Csv.STRICT_MODE_VIOLATION:
+        return this.createSortedTable_(series.name, cluster);
+      default:
+        if (series.source == historian.historianV2Logs.Sources.EVENT_LOG) {
+          return this.createSortedTable_(series.name, cluster);
+        }
+        return this.valuesToTable_(series, cluster.getSortedValues(series.name == historian.metrics.KERNEL_UPTIME), cluster);
+    }
+  };
+  historian.Bars.prototype.valuesToTable_ = function(series, values, cluster) {
+    var seriesHeading = series.name;
+    switch(series.name) {
+      case historian.metrics.Csv.SCREEN_ON:
+        seriesHeading = "Screen first turned on by";
+        break;
+      case historian.metrics.Csv.WAKE_LOCK_HELD:
+        seriesHeading = "First wakelock acquired by";
+        break;
+      case historian.metrics.KERNEL_UPTIME:
+        seriesHeading = "Wakeup reason";
+        break;
+    }
+    var headRow = [seriesHeading, "Number of times"];
+    var hasDuration = historian.metrics.hasDuration(series.name);
+    if (hasDuration) {
+      headRow.push("Total duration");
+    }
+    var isAggregated = historian.metrics.isAggregatedMetric(series.name);
+    var showOriginalTimes = series.originalValues && isAggregated;
+    if (showOriginalTimes) {
+      headRow.push("Actual event times");
+    }
+    if (series.name == historian.metrics.Csv.CPU_RUNNING) {
+      headRow.push("Timestamps when wakeup reason was recorded");
+    } else {
+      if (series.name == historian.metrics.KERNEL_UPTIME) {
+        headRow.push("Source CPU running event caused by userspace");
+      }
+    }
+    var bodyRows = values.map(function(clusterValue) {
+      var value = clusterValue.value;
+      if (series.name == historian.metrics.KERNEL_UPTIME) {
+        value = value.wakeReason;
+      }
+      var formattedValue = typeof value == "string" || typeof value == "number" ? historian.color.valueFormatter(series.name, value) : value;
+      var tblRow = [formattedValue, clusterValue.count];
+      if (showOriginalTimes) {
+        var duration = 0;
+        var formattedTimes = [];
+        for (var id in clusterValue.ids) {
+          var parsedId = parseInt(id, 10);
+          var originalEntry = series.originalValues[parsedId];
+          duration += originalEntry.endTime - originalEntry.startTime;
+          formattedTimes.push(goog.string.subs("[%s - %s]", historian.time.getTime(originalEntry.startTime, this.context_.location), historian.time.getTime(originalEntry.endTime, this.context_.location)));
+        }
+        if (hasDuration) {
+          tblRow.push(historian.time.formatDuration(duration));
+        }
+        tblRow.push(formattedTimes.join(", "));
+      } else {
+        if (hasDuration) {
+          tblRow.push(historian.time.formatDuration(clusterValue.duration));
+        }
+      }
+      if (series.name == historian.metrics.Csv.CPU_RUNNING) {
+        var wakeupReasonTimes = clusterValue.extra;
+        var formattedTimes = wakeupReasonTimes.map(function(t) {
+          return historian.time.getTime(t.endTime, this.context_.location);
+        }.bind(this)).join(", ");
+        tblRow.push(formattedTimes);
+      } else {
+        if (series.name == historian.metrics.KERNEL_UPTIME) {
+          var hasUserspace = clusterValue.value.wakelockCategory == historian.metrics.KERNEL_UPTIME_WITH_USERSPACE;
+          tblRow.push(hasUserspace ? "y" : "n");
+        }
+      }
+      return tblRow;
+    }, this);
+    return {header:headRow, body:bodyRows};
+  };
+  historian.Bars.AM_TIMESTAMP_WIDTH = 14;
+  historian.Bars.prototype.createAMProcTable_ = function(entries) {
+    var headRow = ["Time", "UID", "PID", "Process", "Component"];
+    var empty = goog.string.repeat(" ", historian.Bars.AM_TIMESTAMP_WIDTH);
+    var loc = this.context_.location;
+    var bodyRows = entries.map(function(e) {
+      var parts = e.value.logLine.split(",");
+      var start = e.value.startTime == historian.constants.UNKNOWN_TIME ? empty : historian.time.getTime(e.value.startTime, loc);
+      var end = e.value.endTime == historian.constants.UNKNOWN_TIME ? empty : historian.time.getTime(e.value.endTime, loc);
+      var time = goog.string.subs("%s - %s", start, end);
+      return parts.length >= 6 ? [time, parts[2], parts[1], parts[3], parts[5]] : [time, "", parts[1], parts[2], ""];
+    });
+    return {header:headRow, body:bodyRows};
+  };
+  historian.Bars.prototype.createTransitionsTable_ = function(series, cluster) {
+    var headRow = ["Time", "Transition type", "Value"];
+    var rowOrder = [historian.sysui.Transition.COMPONENT_NAME, historian.sysui.Transition.REASON, historian.sysui.Transition.PROCESS_RUNNING, historian.sysui.Transition.DEVICE_UPTIME_SECONDS, historian.sysui.Transition.DELAY_MS, historian.sysui.Transition.STARTING_WINDOW_DELAY_MS, historian.sysui.Transition.WINDOWS_DRAWN_DELAY_MS];
+    var originalEntryIdxs = cluster.getIds();
+    var bodyRows = [];
+    originalEntryIdxs.forEach(function(origIdx, n) {
+      var transition = series.originalValues[origIdx].value;
+      rowOrder.forEach(function(transitionId) {
+        if (transitionId in transition) {
+          var event = transition[transitionId];
+          var parts = event.value.split(",");
+          var name = historian.metrics.decodeSystemUiEvent(parts[0]);
+          var desc = historian.sysui.TransitionDesc[parts[0]];
+          var value = transitionId == historian.sysui.Transition.REASON ? historian.sysui.TransitionReason[parts[1]] : parts[1];
+          bodyRows.push([historian.time.getTime(event.startTime, this.context_.location), desc ? goog.string.subs("%s\n%s", name, desc) : name, value]);
+        }
+      }, this);
+      if (n < originalEntryIdxs.length - 1) {
+        bodyRows.push([" ", "", ""]);
+      }
+    }, this);
+    return {header:headRow, body:bodyRows};
+  };
+  historian.Bars.prototype.createSortedTable_ = function(series, cluster) {
+    var entries = cluster.sorted;
+    var customHeadings = [];
+    var entryToRowFn = null;
+    switch(series) {
+      case historian.metrics.Csv.BACKGROUND_COMPILATION:
+        customHeadings = ["Log line"];
+        entryToRowFn = function(entry) {
+          return entry.value;
+        };
+        break;
+      case historian.metrics.Csv.CHOREOGRAPHER_SKIPPED:
+        customHeadings = ["Num frames skipped"];
+        entryToRowFn = function(entry) {
+          return entry.value;
+        };
+        break;
+      case historian.metrics.Csv.DVM_LOCK_SAMPLE:
+        customHeadings = ["Process Name", "Is Sensitive Thread", "Thread", "Lock time", "File (line)", "Owner (line)", "Sample percent"];
+        entryToRowFn = function(entry) {
+          var parts = entry.value.split(",");
+          parts[3] = historian.time.formatDuration(parts[3]);
+          parts[4] = goog.string.subs("%s (%s)", parts[4], parts[5]);
+          parts[6] = goog.string.subs("%s (%s)", parts[6], parts[7]);
+          parts.splice(7, 1);
+          parts.splice(5, 1);
+          return parts;
+        };
+        break;
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY:
+      case historian.metrics.Csv.GC_PAUSE_FOREGROUND:
+        customHeadings = ["Paused Duration"];
+        entryToRowFn = function(entry) {
+          var ms = entry.value / historian.time.NANOSECS_IN_MSEC;
+          return historian.time.formatDuration(ms);
+        };
+        break;
+      default:
+        if (series in historian.metrics.EventLogProperties) {
+          var properties = historian.metrics.EventLogProperties[series];
+          customHeadings = properties.map(function(prop) {
+            return prop.colName;
+          });
+          entryToRowFn = function(entry) {
+            var parts = entry.value.split(",");
+            parts.forEach(function(part, i) {
+              if (i >= properties.length) {
+                return;
+              }
+              switch(properties[i].unit) {
+                case 2:
+                  parts[i] = historian.utils.describeBytes(parseInt(parts[i], 10));
+                  break;
+                case 3:
+                  parts[i] = historian.time.formatDuration(parseInt(parts[i], 10));
+                  break;
+                case 5:
+                  if (series.match(/^sysui/) != null) {
+                    parts[i] = historian.metrics.decodeSystemUiEvent(parts[i]);
+                  }
+                  break;
+                case 6:
+                  parts[i] = parts[i] + "%";
+                  break;
+                case "s":
+                  parts[i] = historian.time.formatDuration(parseInt(parts[i], 10) * 1000);
+                  break;
+              }
+            });
+            return parts;
+          };
+        } else {
+          customHeadings = ["Details"];
+          entryToRowFn = function(entry) {
+            return entry.value;
+          };
+        }
+    }
+    var headRow = ["Time"];
+    var seriesHasUid = entries.some(function(e) {
+      return e.hasOwnProperty("uid");
+    });
+    if (seriesHasUid) {
+      headRow.push("UID");
+    }
+    var showProcess = seriesHasUid && !goog.array.contains(headRow, "Process Name");
+    if (showProcess) {
+      headRow.push("Process Name");
+    }
+    headRow = headRow.concat(customHeadings);
+    var bodyRows = entries.map(function(entry) {
+      var row = [historian.time.getTime(entry.startTime, this.context_.location)];
+      if (seriesHasUid) {
+        var entryHasUid = entry.hasOwnProperty("uid");
+        row.push(entryHasUid ? entry.uid : "");
+        if (showProcess) {
+          var name = entryHasUid && entry.uid in historian.appstats.appStats ? historian.appstats.appStats[entry.uid].RawStats.name : "";
+          row.push(name);
+        }
+      }
+      return row.concat(entryToRowFn(entry));
+    }.bind(this));
+    return {header:headRow, body:bodyRows};
+  };
+  historian.Bars.prototype.createBroadcastsTable_ = function(series, cluster) {
+    var $jscomp$compprop7 = {};
+    var broadcastMapping = ($jscomp$compprop7[historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND] = {col:1}, $jscomp$compprop7[historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND] = {col:1}, $jscomp$compprop7[historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND] = {corresponding:historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND, col:1}, $jscomp$compprop7[historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND] = {corresponding:historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND, col:2}, $jscomp$compprop7[historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND] = 
+    {corresponding:historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND, col:1}, $jscomp$compprop7[historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND] = {corresponding:historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND, col:2}, $jscomp$compprop7);
+    var mapping = broadcastMapping[series.name];
+    if (!mapping) {
+      console.log("unknown broadcast series " + series.name);
+      return null;
+    }
+    var headRow = ["Broadcast ID", "Enqueue -> Dispatch"];
+    if (mapping.corresponding) {
+      headRow.push("Dispatch -> Finish");
+    }
+    headRow.push("UID");
+    headRow.push("Package Name");
+    headRow[mapping.col] = {value:headRow[mapping.col], classes:"highlighted-cell"};
+    var loc = this.context_.location;
+    var formatBroadcastTimes = function(entry) {
+      var formattedEndTime = entry.unknownEndTime ? "???" : historian.time.getTime(entry.endTime, loc);
+      var formattedDur = entry.unknownEndTime ? "???" : historian.time.formatDuration(entry.endTime - entry.startTime);
+      return goog.string.subs("%s - %s\n(%s)", historian.time.getTime(entry.startTime, loc), formattedEndTime, formattedDur);
+    };
+    var correspondingSeries = mapping.corresponding ? this.barData_.getSeries(mapping.corresponding, historian.historianV2Logs.Sources.BROADCASTS_LOG) : null;
+    var correspondingCol = mapping.corresponding ? broadcastMapping[mapping.corresponding].col : null;
+    var originalEntryIds = cluster.getIds().filter(function(aggId, idx) {
+      return idx < 100;
+    });
+    var bodyRows = originalEntryIds.map(function(aggId) {
+      var originalEntry = series.originalValues[aggId];
+      var broadcastId = originalEntry.value;
+      var tblRow = ["#" + broadcastId, ""];
+      if (mapping.corresponding) {
+        tblRow.push("");
+      }
+      tblRow[mapping.col] = formatBroadcastTimes(originalEntry);
+      if (correspondingSeries && correspondingSeries.originalValues) {
+        var idx = goog.array.findIndex(correspondingSeries.originalValues, function(entry) {
+          return entry.value == broadcastId;
+        });
+        var entry = correspondingSeries.originalValues[idx];
+        tblRow[correspondingCol] = formatBroadcastTimes(entry);
+      }
+      tblRow.push(originalEntry.uid != null ? originalEntry.uid : "");
+      tblRow.push(originalEntry.uid in historian.appstats.appStats ? historian.appstats.appStats[originalEntry.uid].RawStats.name : "");
+      return tblRow;
+    }, this);
+    return {header:headRow, body:bodyRows};
+  };
+  historian.Bars.prototype.getRowY = function(index) {
+    return this.context_.rowScale(index);
+  };
+  historian.Bars.prototype.getRowHeight_ = function() {
+    return this.getRowY(0) - this.getRowY(1);
+  };
+  historian.Bars.prototype.getSeriesTranslate = function(series, idx) {
+    if (series.type == historian.metrics.UNAVAILABLE_TYPE) {
+      return this.getRowY(idx + 1);
+    } else {
+      if (historian.metrics.renderAsCircles(series)) {
+        return this.getRowY(idx + .5);
+      } else {
+        return this.getRowY(idx + .7);
+      }
+    }
+  };
+});
+goog.provide("historian.BarData");
+goog.provide("historian.BarData.Legend");
+goog.provide("historian.BarData.LegendEntry");
+goog.provide("historian.BarData.Listener");
+goog.require("goog.array");
+goog.require("goog.asserts");
+goog.require("goog.string");
+goog.require("historian.color");
+goog.require("historian.historianV2Logs");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.metrics.DataHasher");
+goog.require("historian.time");
+goog.require("historian.utils");
+historian.BarData = function(container, groups, hidden, order, createList, entries) {
+  this.container_ = container;
+  this.listeners_ = [];
+  this.timeFilterOffGroups_ = undefined;
+  this.unfilteredGroups_ = groups;
+  this.groups_ = historian.BarData.filterUnimportant_(groups);
+  this.timeGroups_ = undefined;
+  this.legends_ = this.generateLegends_();
+  this.timeFilter_ = false;
+  this.dataToDisplay_ = [];
+  this.order_ = order;
+  this.hidden_ = hidden;
+  this.filter_ = true;
+  this.entries = entries;
+  this.generateDataToDisplay_(hidden);
+  this.generateIndexes();
+  if (createList) {
+    this.addSeriesSelector_(hidden);
+    this.addSeriesQuickSelector_(hidden);
+  }
+  if (this.container_) {
+    var filterElem = this.container_.find(".filter-unimportant");
+    filterElem.on("click", function(event) {
+      this.filter_ = !this.filter_;
+      filterElem.find(".settings-checkbox").css("opacity", this.filter_ ? 1 : 0);
+      event.preventDefault();
+      this.setFilteredUnimportant(this.filter_);
+    }.bind(this));
+    var timeFilterCheckBox = container.find(".filter-metrics-by-time");
+    timeFilterCheckBox.change(function(event) {
+      this.timeFilter_ = $(event.target).is(":checked");
+      this.filterByTime_(this.timeFilter_);
+    }.bind(this));
+    this.timeFilter_ = timeFilterCheckBox.checked;
+  }
+};
+historian.BarData.Listener;
+historian.BarData.LegendEntry;
+historian.BarData.Legend;
+historian.BarData.prototype.setFilteredUnimportant = function(enable) {
+  var groups = enable ? this.groups_ : this.unfilteredGroups_;
+  this.dataToDisplay_.forEach(function(group, i, arr) {
+    var newGroup = groups.get(group.source, group.name);
+    newGroup.index = group.index;
+    arr[i] = (newGroup);
+  });
+  this.callListeners_();
+};
+historian.BarData.prototype.getGroups_ = function() {
+  if (this.timeGroups_) {
+    return this.timeGroups_;
+  }
+  return this.filter_ ? this.groups_ : this.unfilteredGroups_;
+};
+historian.BarData.prototype.getEntries = function() {
+  return this.entries;
+};
+historian.BarData.prototype.generateDataToDisplay_ = function(hidden) {
+  this.order_.forEach(function(groupProp) {
+    var group = this.getGroups_().get(groupProp.source, groupProp.name);
+    if (group && !(historian.metrics.hash(groupProp) in hidden)) {
+      this.dataToDisplay_.push((group));
+    }
+  }, this);
+};
+historian.BarData.filterUnimportant_ = function(groups) {
+  var thresholdFilter = function(seriesName, threshold, entry) {
+    switch(seriesName) {
+      case historian.metrics.Csv.AM_PSS:
+        return entry.value.split(",")[3] > threshold;
+      case historian.metrics.Csv.DVM_LOCK_SAMPLE:
+        return entry.value.split(",")[3] > threshold;
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY:
+      case historian.metrics.Csv.GC_PAUSE_FOREGROUND:
+        return entry.value / historian.time.NANOSECS_IN_MSEC > threshold;
+      default:
+        return entry.endTime - entry.startTime > threshold;
+    }
+  };
+  var groupsCopy = new historian.metrics.DataHasher;
+  groups.getAll().forEach(function(group) {
+    var hasThreshold = group.series.some(function(series) {
+      return series.name in historian.metrics.thresholdImportant;
+    });
+    if (!hasThreshold) {
+      groupsCopy.add(group);
+      return;
+    }
+    var groupCopy = (jQuery.extend(true, {}, group));
+    groupCopy.series.forEach(function(series) {
+      if (series.type == historian.metrics.UNAVAILABLE_TYPE) {
+        return;
+      }
+      var threshold = historian.metrics.thresholdImportant[series.name];
+      series.values = series.values.filter(thresholdFilter.bind(null, series.name, threshold));
+    });
+    groupsCopy.add(groupCopy);
+  });
+  return groupsCopy;
+};
+historian.BarData.prototype.getVisibleDomain = function() {
+  var showBars = this.container_ && this.container_.find(".show-bars").is(":checked");
+  if (!showBars) {
+    return null;
+  }
+  var entries = [];
+  this.getData().forEach(function(group) {
+    group.series.forEach(function(series) {
+      if (series.type != historian.metrics.UNAVAILABLE_TYPE) {
+        entries = entries.concat(series.values);
+      }
+    });
+  });
+  if (entries.length == 0) {
+    return null;
+  }
+  var startExtent = d3.extent(entries, function(entry) {
+    return entry.startTime;
+  });
+  var endExtent = d3.extent(entries, function(entry) {
+    return entry.endTime;
+  });
+  return {min:startExtent[0], max:endExtent[1]};
+};
+historian.BarData.prototype.getLegend = function(group) {
+  return this.legends_[group] || [];
+};
+historian.BarData.prototype.generateIndexes = function() {
+  var exists = {};
+  this.dataToDisplay_.forEach(function(seriesGroup) {
+    exists[historian.metrics.hash(seriesGroup)] = true;
+  });
+  var order = {};
+  var index = 0;
+  this.order_.forEach(function(groupProperties) {
+    var hash = historian.metrics.hash(groupProperties);
+    if (hash in exists) {
+      order[hash] = index;
+      index++;
+    }
+  });
+  var numSeries = this.dataToDisplay_.length;
+  var nextAvailableIndex = numSeries - Object.keys(order).length - 1;
+  this.dataToDisplay_.forEach(function(group) {
+    var hash = historian.metrics.hash(group);
+    if (group.source == historian.historianV2Logs.Sources.BATTERY_HISTORY && group.name == historian.metrics.Csv.CHARGING_STATUS) {
+      group.index = 0;
+    } else {
+      if (hash in order) {
+        group.index = numSeries - order[hash] - 1;
+      } else {
+        group.index = nextAvailableIndex;
+        nextAvailableIndex--;
+      }
+    }
+  });
+};
+historian.BarData.prototype.modifyIndex = function(source, name, newIndex) {
+  if (!this.getGroups_().contains(source, name)) {
+    return;
+  }
+  var groupToMove = this.getGroups_().get(source, name);
+  newIndex = Math.max(Math.min(newIndex, this.getMaxIndex()), 0);
+  var oldIndex = groupToMove.index;
+  if (oldIndex == newIndex) {
+    return;
+  }
+  var i = goog.array.indexOf(this.dataToDisplay_, groupToMove);
+  if (i < 0) {
+    return;
+  }
+  var change = newIndex > oldIndex ? -1 : 1;
+  var minAffected = Math.min(newIndex, oldIndex);
+  var maxAffected = Math.max(newIndex, oldIndex);
+  this.dataToDisplay_.forEach(function(group) {
+    if (group.index >= minAffected && group.index <= maxAffected) {
+      group.index += change;
+    }
+  });
+  groupToMove.index = newIndex;
+  this.callListeners_();
+};
+historian.BarData.prototype.getMaxIndex = function() {
+  var num = this.getData().length;
+  return num == 0 ? 0 : num - 1;
+};
+historian.BarData.METRICS_SELECTOR_ = "select.configure-metrics";
+historian.BarData.QUICK_METRICS_SELECTOR_ = "select.quick-configure-metrics";
+historian.BarData.LOAD_DEFAULT_QUICK_METRICS_SELECTOR_ = "button.load-default-quick-configure-metrics";
+historian.BarData.LOAD_CUSTOM_QUICK_METRICS_SELECTOR_ = "button.load-custom-quick-configure-metrics";
+historian.BarData.GET_CURRENT_SELECTION_AS_METRICS_ = "button.get-current-selection-metrics";
+historian.BarData.FILTER_BY_TIME_BEGIN_ = "input.filter_by_time_begin";
+historian.BarData.FILTER_BY_TIME_END_ = "input.filter_by_time_end";
+historian.BarData.FILTER_BY_TIME_BEGIN_IMG_ = "img.filter_by_time_begin_img";
+historian.BarData.FILTER_BY_TIME_END_IMG_ = "img.filter_by_time_end_img";
+historian.BarData.EXPORT_CSV = "button.export-csv";
+historian.BarData.EXPORT_JSON = "button.export-json";
+historian.BarData.EXPORT_LOG_SUMMARY = "button.export-log-summary";
+historian.BarData.prototype.addSeriesSelector_ = function(hidden) {
+  if (!this.container_) {
+    return;
+  }
+  var select = this.container_.find(historian.BarData.METRICS_SELECTOR_);
+  var groups = this.getGroups_().getAll().reduce(function(res, group) {
+    return historian.metrics.hash(group) in hidden ? res.concat(group) : res;
+  }, []);
+  var selectNames = groups.map(this.groupDesc_).sort();
+  historian.utils.setupDropdown(select, selectNames, "Add Metrics");
+  select.on("change", function(event) {
+    if (!event.val) {
+      return;
+    }
+    var matches = event.val.match("(.*) \\(([^(]*)\\)$");
+    goog.asserts.assert(matches.length == 3);
+    var source = matches[2];
+    var metric = matches[1];
+    this.addGroup(source, metric);
+    select.find('option[value="' + event.val + '"]').remove();
+    select.select2("val", null);
+  }.bind(this));
+};
+historian.BarData.prototype.setContext = function(context) {
+  this.context_ = context;
+};
+historian.BarData.prototype.addSeriesQuickSelector_ = function(hidden) {
+  if (!this.container_) {
+    return;
+  }
+  var that = this;
+  var container_ = this.container_;
+  var groups;
+  var setMetrics = function(data) {
+    var select = container_.find(historian.BarData.QUICK_METRICS_SELECTOR_);
+    groups = data.groups;
+    var selectNames = new Array(groups.length);
+    for (var i = 0;i < groups.length;i++) {
+      selectNames[i] = groups[i].name;
+    }
+    historian.utils.setupDropdown(select, selectNames, "Add Quick Metrics");
+  };
+  function getMetrics(group) {
+    for (var i = 0;i < groups.length;i++) {
+      if (group == groups[i].name) {
+        return groups[i].logs;
+      }
+    }
+    return undefined;
+  }
+  var select = container_.find(historian.BarData.QUICK_METRICS_SELECTOR_);
+  select.on("change", function(event) {
+    if (event.added) {
+      var metrics = getMetrics(event.added.id);
+      that.addGroups(metrics);
+    }
+    if (event.removed) {
+      var metrics = getMetrics(event.removed.id);
+      that.removeGroups(metrics);
+    }
+  });
+  var defaultMetricsButton = container_.find(historian.BarData.LOAD_DEFAULT_QUICK_METRICS_SELECTOR_);
+  defaultMetricsButton.on("click", function() {
+    setMetrics(historian.metricsGroups.preloaded);
+  });
+  var customMetricsButton = container_.find(historian.BarData.LOAD_CUSTOM_QUICK_METRICS_SELECTOR_);
+  customMetricsButton.on("click", function() {
+    setMetrics(historian.metricsGroups.custom);
+  });
+  var getCurrentSelectionButton = container_.find(historian.BarData.GET_CURRENT_SELECTION_AS_METRICS_);
+  getCurrentSelectionButton.on("click", function() {
+    var metrics = [];
+    that.dataToDisplay_.forEach(function(element) {
+      metrics.push({"name":element.name, "source":element.source});
+    });
+    var myGroups = {};
+    myGroups.ver = "0.1";
+    myGroups.groups = [];
+    var group = {"name":"MyGroup"};
+    group.logs = metrics;
+    myGroups.groups.push(group);
+    var metricsEditor = $("#custom-metrics-editor");
+    metricsEditor[0].value = JSON.stringify(myGroups);
+  });
+  if (historian.metricsGroups && historian.metricsGroups.preloaded) {
+    setMetrics(historian.metricsGroups.preloaded);
+  }
+  var filterByTimeBeginImg = container_.find(historian.BarData.FILTER_BY_TIME_BEGIN_IMG_);
+  filterByTimeBeginImg.on("click", function() {
+    NewCssCal(container_.find(historian.BarData.FILTER_BY_TIME_BEGIN_).selector, "yyyyMMdd", "dropdown", true, "24", true);
+  });
+  var filterByTimeEndImg = container_.find(historian.BarData.FILTER_BY_TIME_END_IMG_);
+  filterByTimeEndImg.on("click", function() {
+    NewCssCal(container_.find(historian.BarData.FILTER_BY_TIME_END_).selector, "yyyyMMdd", "dropdown", true, "24", true);
+  });
+  var exportCsvButton = container_.find(historian.BarData.EXPORT_CSV);
+  exportCsvButton.on("click", function() {
+    var data = "Name,Source,Type,Start Time,End Time,Value\n";
+    var groups = that.getGroups_();
+    var all = groups.getAll();
+    for (var i = 0;i < all.length;i++) {
+      var item = all[i];
+      if (item.series && item.series.length > 0) {
+        for (var j = 0;j < item.series.length;j++) {
+          var serie = item.series[j];
+          if (serie.values) {
+            for (var k = 0;k < serie.values.length;k++) {
+              var value = serie.values[k];
+              if (value.services) {
+                for (var l = 0;l < value.services.length;l++) {
+                  var service = value.services[l];
+                  data += serie.name + "," + serie.source + "," + serie.type + "," + service.startTime + "," + service.endTime + "," + service.value + "\n";
+                }
+              } else {
+                data += serie.name + "," + serie.source + "," + serie.type + "," + value.startTime + "," + value.endTime + "," + value.value + "\n";
+              }
+            }
+          }
+        }
+      }
+    }
+    var blob = new Blob([data], {type:"text/plain;charset=utf-8"});
+    saveAs(blob, "power_data.csv");
+    return;
+  });
+  var exportJsonButton = container_.find(historian.BarData.EXPORT_JSON);
+  exportJsonButton.on("click", function() {
+    var groups = that.getGroups_();
+    var all = groups.getAll();
+    var data = JSON.stringify(all);
+    var blob = new Blob([data], {type:"text/plain;charset=utf-8"});
+    saveAs(blob, "power_data.json");
+    return;
+  });
+  var exportLogSummaryButton = container_.find(historian.BarData.EXPORT_LOG_SUMMARY);
+  exportLogSummaryButton.on("click", function() {
+    var entries = that.getEntries();
+    var myMap = new Map;
+    entries.forEach(function(element) {
+      var v = myMap.get(element.seriesName);
+      if (v) {
+        myMap.set(element.seriesName, v + 1);
+      } else {
+        myMap.set(element.seriesName, 1);
+      }
+    });
+    var data = "Name,value\n";
+    var summary = myMap.entries();
+    do {
+      var e = summary.next();
+      if (!e || !e.value) {
+        break;
+      }
+      data += '"' + e.value[0] + '",' + e.value[1] + "\n";
+    } while (true);
+    var blob = new Blob([data], {type:"text/plain;charset=utf-8"});
+    saveAs(blob, "log_summary.csv");
+    return;
+  });
+};
+historian.BarData.prototype.filterByTime_ = function(enable) {
+  var that = this;
+  if (!enable) {
+    if (!that.timeFilterOffGroups_) {
+      return;
+    }
+    var tmp = [];
+    that.dataToDisplay_.forEach(function(group) {
+      tmp.push(group);
+    });
+    that.removeGroups(tmp);
+    that.timeGroups_ = undefined;
+    that.addGroups(that.timeFilterOffGroups_);
+    var height = 20 * that.timeFilterOffGroups_.length;
+    height = Math.max(height, 600);
+    $("#panel-historian").css("height", "" + height + "px");
+    that.container_.trigger("historian.resize");
+    return;
+  }
+  var container_ = this.container_;
+  var startEditor = container_.find(historian.BarData.FILTER_BY_TIME_BEGIN_);
+  var start = startEditor[0].value;
+  var endEditor = container_.find(historian.BarData.FILTER_BY_TIME_END_);
+  var end = endEditor[0].value;
+  var tz = moment(Date.parse(start)).tz(that.context_.location).format("UTCZ");
+  var startTime = Date.parse(start + " " + tz);
+  var endTime = Date.parse(end + " " + tz);
+  if (Number.isNaN(startTime) || Number.isNaN(endTime)) {
+    return;
+  }
+  var groups = that.getGroups_();
+  var groupsData = groups.getAll();
+  var timeGroupsData = groupsData.filter(function(group) {
+    for (var i = 0;i < group.series.length;i++) {
+      var serie = group.series[i];
+      for (var j = 0;j < serie.values.length;j++) {
+        var value = serie.values[j];
+        if (value.startTime >= startTime && value.startTime <= endTime || value.endTime >= startTime && value.endTime <= endTime) {
+          return true;
+        }
+      }
+    }
+    return false;
+  });
+  timeGroupsData = timeGroupsData.map(function(group) {
+    var series = group.series.map(function(serie) {
+      var values = serie.values.filter(function(value) {
+        if (value.startTime >= startTime && value.startTime <= endTime || value.endTime >= startTime && value.endTime <= endTime) {
+          return true;
+        } else {
+          return false;
+        }
+      });
+      return Object.assign({}, serie, {values:values});
+    });
+    return Object.assign({}, group, {series:series});
+  });
+  that.timeFilterOffGroups_ = [];
+  that.dataToDisplay_.forEach(function(group) {
+    that.timeFilterOffGroups_.push(group);
+  });
+  that.removeGroups(that.timeFilterOffGroups_);
+  var groupsCopy = new historian.metrics.DataHasher;
+  timeGroupsData.forEach(function(group) {
+    groupsCopy.add(group);
+  });
+  that.timeGroups_ = groupsCopy;
+  that.addGroups(timeGroupsData);
+  var height = 20 * timeGroupsData.length;
+  height = Math.max(height, 600);
+  $("#panel-historian").css("height", "" + height + "px");
+  container_.trigger("historian.resize");
+};
+historian.BarData.prototype.groupDesc_ = function(groupProperties) {
+  return goog.string.subs("%s (%s)", groupProperties.name, groupProperties.source);
+};
+historian.BarData.prototype.getData = function() {
+  return this.dataToDisplay_;
+};
+historian.BarData.prototype.getSeries = function(name, source) {
+  var groups = this.getGroups_().getAll();
+  for (var i = 0;i < groups.length;i++) {
+    var group = groups[i];
+    var idx = goog.array.findIndex(group.series, function(series) {
+      return series.name == name && series.source == source;
+    });
+    if (idx != -1) {
+      return group.series[idx];
+    }
+  }
+  return null;
+};
+historian.BarData.prototype.registerListener = function(listener) {
+  this.listeners_.push(listener);
+};
+historian.BarData.prototype.callListeners_ = function() {
+  this.listeners_.forEach(function(listener) {
+    listener();
+  });
+};
+historian.BarData.prototype.addGroup = function(source, name) {
+  if (!this.getGroups_().contains(source, name)) {
+    return;
+  }
+  var found = this.dataToDisplay_.some(function(group) {
+    return group.source == source && group.name == name;
+  });
+  if (!found) {
+    this.dataToDisplay_.forEach(function(group) {
+      group.index++;
+    });
+    this.getGroups_().get(source, name).index = 0;
+    this.dataToDisplay_.push((this.getGroups_().get(source, name)));
+    this.callListeners_();
+  }
+};
+historian.BarData.prototype.addGroups = function(data) {
+  var that = this;
+  data.forEach(function(item) {
+    var source = item.source;
+    var name = item.name;
+    if (!that.getGroups_().contains(source, name)) {
+      return;
+    }
+    var found = that.dataToDisplay_.some(function(group) {
+      return group.source == source && group.name == name;
+    });
+    if (!found) {
+      that.dataToDisplay_.forEach(function(group) {
+        group.index++;
+      });
+      that.getGroups_().get(source, name).index = 0;
+      that.dataToDisplay_.push((that.getGroups_().get(source, name)));
+    }
+  });
+  that.callListeners_();
+};
+historian.BarData.prototype.removeGroup = function(source, name) {
+  if (!this.getGroups_().contains(source, name)) {
+    return;
+  }
+  var i = goog.array.findIndex(this.dataToDisplay_, function(group) {
+    return group.source == source && group.name == name;
+  });
+  if (i < 0) {
+    return;
+  }
+  var group = this.dataToDisplay_[i];
+  var removedIndex = group.index;
+  goog.array.removeAt(this.dataToDisplay_, i);
+  this.dataToDisplay_.forEach(function(group) {
+    if (group.index > removedIndex) {
+      group.index--;
+    }
+  });
+  this.callListeners_();
+  if (!this.container_) {
+    return;
+  }
+  if (!this.timeFilter_ && !!this.timeGroups_) {
+    return;
+  }
+  if (this.timeFilter_ && !this.timeGroups_) {
+    return;
+  }
+  var dropdown = this.container_.find(historian.BarData.METRICS_SELECTOR_);
+  var dropdownVal = this.groupDesc_({name:name, source:source});
+  var toInsert = $("<option></option>").val(dropdownVal).html(dropdownVal);
+  var inserted = false;
+  dropdown.find("option").each(function() {
+    var existing = $(this).val();
+    if (existing.localeCompare(name, "en", {"sensitivity":"base"}) > 0) {
+      toInsert.insertBefore($(this));
+      inserted = true;
+      return false;
+    }
+  });
+  if (!inserted) {
+    toInsert.appendTo(dropdown);
+  }
+  dropdown.trigger("change");
+};
+historian.BarData.prototype.removeGroups = function(groups) {
+  var that = this;
+  groups.forEach(function(item) {
+    if (!that.getGroups_().contains(item.source, item.name)) {
+      return;
+    }
+    var i = goog.array.findIndex(that.dataToDisplay_, function(group) {
+      return group.source == item.source && group.name == item.name;
+    });
+    if (i < 0) {
+      return;
+    }
+    var group = that.dataToDisplay_[i];
+    var removedIndex = group.index;
+    goog.array.removeAt(that.dataToDisplay_, i);
+    that.dataToDisplay_.forEach(function(group) {
+      if (group.index > removedIndex) {
+        group.index--;
+      }
+    });
+    if (!that.container_) {
+      return;
+    }
+    if (!that.timeFilter_ && !!that.timeGroups_) {
+      return;
+    }
+    if (that.timeFilter_ && !that.timeGroups_) {
+      return;
+    }
+    var dropdown = that.container_.find(historian.BarData.METRICS_SELECTOR_);
+    var dropdownVal = that.groupDesc_({name:item.name, source:item.source});
+    var toInsert = $("<option></option>").val(dropdownVal).html(dropdownVal);
+    var inserted = false;
+    dropdown.find("option").each(function() {
+      var existing = $(this).val();
+      if (existing.localeCompare(item.name, "en", {"sensitivity":"base"}) > 0) {
+        toInsert.insertBefore($(this));
+        inserted = true;
+        return false;
+      }
+    });
+    if (!inserted) {
+      toInsert.appendTo(dropdown);
+    }
+  });
+  that.callListeners_();
+  var dropdown = that.container_.find(historian.BarData.METRICS_SELECTOR_);
+  dropdown.trigger("change");
+};
+historian.BarData.prototype.generateLegends_ = function() {
+  var valueToLegendEntry = function(series, value) {
+    var formatted = historian.color.valueFormatter(series.name, value).value;
+    switch(series.name) {
+      case historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND:
+      case historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND:
+      case historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND:
+      case historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND:
+      case historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND:
+      case historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND:
+        formatted = "> " + formatted;
+    }
+    return {color:series.color(value), value:formatted, isCircle:historian.metrics.renderAsCircles(series)};
+  };
+  var seriesToLegendEntries = function(series) {
+    var isCircle = historian.metrics.renderAsCircles(series);
+    if (series.type == "bool") {
+      return [{color:"white", value:"Off", isCircle:isCircle}, {color:series.color("true"), value:"On", isCircle:isCircle}];
+    } else {
+      if (series.color && typeof series.color.domain == "function" && series.color.domain().length > 0) {
+        var domainValues = series.color.domain();
+        return domainValues.map(valueToLegendEntry.bind(null, series));
+      }
+    }
+    switch(series.name) {
+      case historian.metrics.Csv.AM_PROC_START:
+      case historian.metrics.Csv.AM_PROC_DIED:
+      case historian.metrics.Csv.CRASHES:
+      case historian.metrics.Csv.NATIVE_CRASHES:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_PARTIAL:
+      case historian.metrics.Csv.GC_PAUSE_BACKGROUND_STICKY:
+      case historian.metrics.Csv.GC_PAUSE_FOREGROUND:
+        return [{color:series.color(), value:series.name, isCircle:isCircle}];
+      default:
+        return [];
+    }
+  };
+  var legends = {};
+  this.groups_.getAll().forEach(function(group) {
+    var name = group.name;
+    legends[name] = [];
+    group.series.forEach(function(series) {
+      legends[name] = legends[name].concat(seriesToLegendEntries(series));
+    });
+  });
+  return legends;
+};
+goog.provide("historian.comparison");
+historian.comparison.Labels = {TOP:"label-top", MEDIUM:"label-medium", HIGH:"label-high"};
+historian.comparison.Selectors = {MOBILE_ACTIVE:"#mobile-active", MOBILE_TRAFFIC:"#mobile-traffic", WIFI_TRAFFIC:"#wifi-traffic", USERSPACE_WAKELOCKS:"#userspace-wakelocks", SYNCMANAGER:"#syncmanager-syncs", KERNEL_WAKESOURCES:"#kernel-wakesources", KERNEL_REASONS:"#kernel-reasons", DEVICE_POWER_ESTIMATES:"#device-power-estimates", GPS_USE:"#gps-use", CPU_USE:"#cpu-use", WIFI_FULL:"#wifi-full-activity", APP_WAKEUPS:"#wakeups", CAMERA_USE:"#camera-use", FLASHLIGHT_USE:"#flashlight-use", ANR_CRASH:"#anr-crash"};
+historian.comparison.DEFAULT_THRESHOLD = 500;
+historian.comparison.SELECTORS_1 = [historian.comparison.Selectors.MOBILE_TRAFFIC, historian.comparison.Selectors.WIFI_TRAFFIC, historian.comparison.Selectors.WIFI_FULL];
+historian.comparison.SELECTORS_2 = [historian.comparison.Selectors.MOBILE_ACTIVE, historian.comparison.Selectors.USERSPACE_WAKELOCKS, historian.comparison.Selectors.SYNCMANAGER, historian.comparison.Selectors.GPS_USE, historian.comparison.Selectors.CAMERA_USE, historian.comparison.Selectors.FLASHLIGHT_USE];
+historian.comparison.SELECTORS_3 = [historian.comparison.Selectors.DEVICE_POWER_ESTIMATES, historian.comparison.Selectors.CPU_USE];
+historian.comparison.SELECTORS_4 = [historian.comparison.Selectors.KERNEL_WAKESOURCES, historian.comparison.Selectors.KERNEL_REASONS];
+historian.comparison.highlightTables = function(threshold) {
+  historian.comparison.SELECTORS_1.forEach(function(elem) {
+    historian.comparison.highlightColumns(elem, threshold, 1, 2, 3, undefined, undefined, undefined);
+  });
+  historian.comparison.SELECTORS_2.forEach(function(elem) {
+    historian.comparison.highlightColumns(elem, threshold, 1, 2, 3, 6, 7, 8);
+  });
+  historian.comparison.SELECTORS_3.forEach(function(elem) {
+    historian.comparison.highlightColumns(elem, threshold, 1, 2, 3, undefined, undefined, undefined);
+  });
+  historian.comparison.SELECTORS_4.forEach(function(elem) {
+    historian.comparison.highlightColumns(elem, threshold, 1, 2, 3, 6, 7, 8);
+  });
+  historian.comparison.highlightColumns(historian.comparison.Selectors.APP_WAKEUPS, threshold, 1, 2, 3, undefined, undefined, undefined);
+  historian.comparison.highlightColumns(historian.comparison.Selectors.ANR_CRASH, threshold, 1, 2, 3, 4, 5, 6);
+};
+historian.comparison.applyThreshold = function() {
+  var threshold = parseInt($("#thresholdSelector").val(), 10);
+  historian.comparison.highlightTables(threshold);
+};
+historian.comparison.satisfiesThreshold = function(num1, num2, diff, threshold) {
+  return num1 > num2 && diff > threshold / 100 * num2 || num2 > num1 && diff > threshold / 100 * num1;
+};
+historian.comparison.addClass = function(threshold, diff, first, second, handler) {
+  var diffCell = $("td:eq(" + diff + ")", handler);
+  var firstCell = $("td:eq(" + first + ")", handler);
+  var secondCell = $("td:eq(" + second + ")", handler);
+  var enabled = historian.comparison.satisfiesThreshold(parseFloat(firstCell.text()), parseFloat(secondCell.text()), parseFloat(Math.abs(diffCell.text())), threshold);
+  diffCell.toggleClass(historian.comparison.Labels.TOP, enabled);
+};
+historian.comparison.highlightColumns = function(tag, threshold, diff, first, second, diff2, first2, second2) {
+  $(tag).next().find("tbody tr").each(function() {
+    historian.comparison.addClass(threshold, diff, first, second, this);
+    if (diff2 != undefined && first2 != undefined && second2 != undefined) {
+      historian.comparison.addClass(threshold, diff2, first2, second2, this);
+    }
+  });
+};
+historian.comparison.initialize = function() {
+  historian.comparison.highlightTables(historian.comparison.DEFAULT_THRESHOLD);
+  $("#thresholdSelector").change(historian.comparison.applyThreshold);
+  $(".non-comparison").remove();
+  $("#tab-system-stats").removeClass("active");
+  $("#checkin").removeClass("in active");
+  $("#tab-histogram-stats").addClass("active");
+  $("#histogramstats").addClass("in active");
+  $("#tab-historian").hide();
+  $("#tab-app-stats").hide();
+};
+goog.provide("historian.FloatLevel");
+goog.provide("historian.HistogramStats");
+goog.provide("historian.histogramstats");
+goog.provide("historian.histogramstats.ABData");
+goog.provide("historian.histogramstats.MetricMap");
+goog.provide("historian.histogramstats.Series");
+goog.provide("historian.histogramstats.TopMetric");
+goog.require("goog.array");
+goog.require("goog.functions");
+goog.require("goog.string");
+goog.require("historian.tables");
+goog.require("historian.time");
+historian.histogramstats.Formatters = {FONT_FAMILY:"Verdana, Arial, Helvetica, Tahoma, sans-serif", LIGHT_GRAY1:"#f0f0f0", LIGHT_GRAY2:"#D1D1D1", DARK_GRAY:"#7A7A7A", BLUE1:"#80C3FD", BLUE2:"#0089FF", BLUE3:"rgba(94, 169, 251, 0.7)", RED1:"#F39494", RED2:"#f14d4d", RED3:"rgba(251, 98, 94, 0.7)", NORTH_EAST:"ne", CENTER:"center", ABSOLUTE:"absolute", NONE:"none", SLOW:"slow"};
+historian.histogramstats.Constants = {PERCENTAGE:"Percentage", BLANK:"", ANR:"anr", CRASH:"crash", WIFI:"wifi", MOBILE:"mobile", KB_PER_HR:"KB/Hr", MB_PER_HR:"MB/Hr", COUNT_PER_HR:"Count/Hr", SEC_PER_HR:"Sec/Hr"};
+historian.histogramstats.Order = {FILE1_VS_FILE2:0, FILE2_VS_FILE1:1};
+historian.histogramstats.LEFT1_ = 65;
+historian.histogramstats.LEFT2_ = 15;
+historian.histogramstats.LEFT_AB = 30;
+historian.histogramstats.TOP = 20;
+historian.histogramstats.BOTTOM = 5;
+historian.histogramstats.FONT_SIZE = 9;
+historian.histogramstats.LABEL_WIDTH = 100;
+historian.histogramstats.AB_LABEL_WIDTH = 30;
+historian.histogramstats.LABEL_PADDING = 5;
+historian.histogramstats.BAR_WIDTH = 0.33;
+historian.histogramstats.LINE_WIDTH = 1;
+historian.histogramstats.MAX_BARS = 9;
+historian.histogramstats.AB_MAX_BARS = 15;
+historian.histogramstats.LABEL_MARGIN = 8;
+historian.histogramstats.fileOrdering = function() {
+  var instance;
+  var init = function() {
+    var file1File2 = "";
+    var file2File1 = "";
+    var setStr = function(str, order) {
+      order == 0 ? file1File2 = str : file2File1 = str;
+    };
+    var set = function(newStr, order) {
+      setStr(newStr, order);
+    };
+    var get = function(order) {
+      var ret;
+      order == 0 ? ret = file1File2 : ret = file2File1;
+      return ret;
+    };
+    return {get:get, set:set};
+  };
+  return {getInstance:function() {
+    if (!instance) {
+      instance = init();
+    }
+    return instance;
+  }};
+}();
+historian.histogramstats.file1_ = "File #1";
+historian.histogramstats.file2_ = "File #2";
+historian.histogramstats.Tooltip = {FADE_IN_MSEC:200, CHAR_TO_PIXEL_MULTIPLIER:7, SPACE_ADJUST:5};
+historian.histogramstats.Charts = {USAGE:"#usagechart", WAKELOCK:"#wakelockchart", SCREEN:"#screenchart", DATA:"#datachart", COMM:"#commchart", APP:"#appchart", AB:"#abchart", TOOLTIP:"#chart-tooltip", SCREEN_PIE_CHART1:"#screenpiechart1", SCREEN_PIE_CHART2:"#screenpiechart2", WIFI_PIE_CHART1:"#wifipiechart1", WIFI_PIE_CHART2:"#wifipiechart2", SIGNAL_PIE_CHART1:"#signalpiechart1", SIGNAL_PIE_CHART2:"#signalpiechart2"};
+historian.FloatLevel;
+historian.HistogramStats;
+historian.histogramstats.ToolTip_;
+historian.histogramstats.emptyToolTip = goog.functions.constant({tip:historian.histogramstats.Constants.BLANK, len:0});
+historian.histogramstats.ABData;
+historian.histogramstats.Series;
+historian.histogramstats.MetricMap;
+historian.histogramstats.TopMetric;
+historian.histogramstats.colorMap = {};
+historian.histogramstats.topMetricTable12 = [];
+historian.histogramstats.topMetricTable21 = [];
+historian.histogramstats.Labels = {PARTIAL_WL_TIME:"Partial Wakelock Time", KERNEL_WL_TIME:"Kernel Wakelock Time", MOBILE_DATA_USE:"Mobile Data Use", WIFI_DATA_USE:"Wifi Data Use", APP_SYNCS_TIME:"App Syncs Time", APP_GPS_USE_TIME:"App GPS Use Time", APP_ANR_COUNT:"App ANR Count", APP_CRASH_COUNT:"App Crash Count", APP_ALARMS:"App Alarms", PARTIAL_WL_TIME_P:"Partial Wakelock Time (%)", KERNEL_OVERHEAD_TIME_P:"Kernel Overhead Time (%)", WIFI_TRANSFER_RATE:"Wifi Transfer Rate", MOBILE_TRANSFER_RATE:"Mobile Transfer Rate", 
+TOTAL_APP_CRASH_COUNT:"Total App Crash Count,", TOTAL_APP_ANR_COUNT:"Total App Anr Count", TOTAL_APP_CPU_USE:"Total App CPU Use (% Battery Use)", TOTAL_APP_FLASH_USE:"Total App Flashlight Use (Sec/Hr)", TOTAL_APP_CAMERA_USE:"Total App Camera Use (Sec/Hr)", TOTAL_APP_SYNCS:"Total App Syncs (Sec/Hr)", TOTAL_APP_GPS_USE:"Total App GPS Use (Sec/Hr)", TOTAL_APP_ALARMS:"Total App Alarms (Count/Hr)"};
+historian.histogramstats.generateMetricsMap = function() {
+  historian.histogramstats.MetricMap = {};
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.PARTIAL_WL_TIME] = historian.histogramstats.combinedCheckin.UserspaceWakelocksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.KERNEL_WL_TIME] = historian.histogramstats.combinedCheckin.KernelWakelocksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.MOBILE_DATA_USE] = historian.histogramstats.combinedCheckin.TopMobileTrafficAppsCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.WIFI_DATA_USE] = historian.histogramstats.combinedCheckin.TopWifiTrafficAppsCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.APP_SYNCS_TIME] = historian.histogramstats.combinedCheckin.SyncTasksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.APP_GPS_USE_TIME] = historian.histogramstats.combinedCheckin.GPSUseCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.APP_ANR_COUNT] = historian.histogramstats.combinedCheckin.ANRAndCrashCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.APP_CRASH_COUNT] = historian.histogramstats.combinedCheckin.ANRAndCrashCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.APP_ALARMS] = historian.histogramstats.combinedCheckin.AppWakeupsCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.PARTIAL_WL_TIME_P] = historian.histogramstats.combinedCheckin.UserspaceWakelocksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.KERNEL_OVERHEAD_TIME_P] = historian.histogramstats.combinedCheckin.KernelWakelocksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.WIFI_TRANSFER_RATE] = historian.histogramstats.combinedCheckin.TopWifiTrafficAppsCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.MOBILE_TRANSFER_RATE] = historian.histogramstats.combinedCheckin.TopMobileTrafficAppsCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_CPU_USE] = historian.histogramstats.combinedCheckin.CPUUsageCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_FLASH_USE] = historian.histogramstats.combinedCheckin.FlashlightUseCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_CAMERA_USE] = historian.histogramstats.combinedCheckin.CameraUseCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_SYNCS] = historian.histogramstats.combinedCheckin.SyncTasksCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_GPS_USE] = historian.histogramstats.combinedCheckin.GPSUseCombined;
+  historian.histogramstats.MetricMap[historian.histogramstats.Labels.TOTAL_APP_ALARMS] = historian.histogramstats.combinedCheckin.AppWakeupsCombined;
+};
+historian.histogramstats.generateColorMap = function() {
+  historian.histogramstats.colorMap["DARK"] = "#686868";
+  historian.histogramstats.colorMap["DIM"] = "#808080";
+  historian.histogramstats.colorMap["MEDIUM"] = "#D0D0D0 ";
+  historian.histogramstats.colorMap["LIGHT"] = "#E8E8E8 ";
+  historian.histogramstats.colorMap["BRIGHT"] = "#FFDB58";
+  historian.histogramstats.colorMap["NONE"] = "#686868";
+  historian.histogramstats.colorMap["POOR"] = "#FF3300";
+  historian.histogramstats.colorMap["MODERATE"] = "#FF9900";
+  historian.histogramstats.colorMap["GOOD"] = "#669900";
+  historian.histogramstats.colorMap["GREAT"] = "#006600";
+  historian.histogramstats.colorMap["OTHER"] = "#FF99FF";
+};
+historian.histogramstats.getValue = function(key) {
+  return historian.histogramstats.colorMap[key];
+};
+historian.histogramstats.createAppDataSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.TotalAppCPUPowerPct != 0 || data2.TotalAppCPUPowerPct != 0) {
+    series1.push([index, data1.TotalAppCPUPowerPct.toFixed(2)]);
+    series2.push([index, data2.TotalAppCPUPowerPct.toFixed(2)]);
+    ticks.push([index, "Total App CPU Use (% Battery Use)"]);
+    index++;
+  }
+  if (data1.TotalAppSyncsPerHr != 0 || data2.TotalAppSyncsPerHr != 0) {
+    series1.push([index, data1.TotalAppSyncsPerHr.toFixed(2)]);
+    series2.push([index, data2.TotalAppSyncsPerHr.toFixed(2)]);
+    ticks.push([index, "Total App Syncs (Sec/Hr)"]);
+    index++;
+  }
+  if (data1.TotalAppANRCount != 0 || data2.TotalAppANRCount != 0) {
+    series1.push([index, data1.TotalAppANRCount.toFixed(2)]);
+    series2.push([index, data2.TotalAppANRCount.toFixed(2)]);
+    ticks.push([index, "Total App ANR Count"]);
+    index++;
+  }
+  if (data1.TotalAppCrashCount != 0 || data2.TotalAppCrashCount != 0) {
+    series1.push([index, data1.TotalAppCrashCount.toFixed(2)]);
+    series2.push([index, data2.TotalAppCrashCount.toFixed(2)]);
+    ticks.push([index, "Total App Crash Count"]);
+    index++;
+  }
+  if (data1.TotalAppGPSUseTimePerHour != 0 || data2.TotalAppGPSUseTimePerHour != 0) {
+    series1.push([index, data1.TotalAppGPSUseTimePerHour.toFixed(2)]);
+    series2.push([index, data2.TotalAppGPSUseTimePerHour.toFixed(2)]);
+    ticks.push([index, "Total App GPS Use (Sec/Hr)"]);
+    index++;
+  }
+  if (data1.TotalAppWakeupsPerHr != 0 || data2.TotalAppWakeupsPerHr != 0) {
+    series1.push([index, data1.TotalAppWakeupsPerHr.toFixed(2)]);
+    series2.push([index, data2.TotalAppWakeupsPerHr.toFixed(2)]);
+    ticks.push([index, "Total App Alarms (Count/Hr)"]);
+    index++;
+  }
+  if (data1.TotalAppFlashlightUsePerHr != 0 || data2.TotalAppFlashlightUsePerHr != 0) {
+    series1.push([index, data1.TotalAppFlashlightUsePerHr.toFixed(2)]);
+    series2.push([index, data2.TotalAppFlashlightUsePerHr.toFixed(2)]);
+    ticks.push([index, "Total App Flashlight Use (Sec/Hr)"]);
+    index++;
+  }
+  if (data1.TotalAppCameraUsePerHr != 0 || data2.TotalAppCameraUsePerHr != 0) {
+    series1.push([index, data1.TotalAppCameraUsePerHr.toFixed(2)]);
+    series2.push([index, data2.TotalAppCameraUsePerHr.toFixed(2)]);
+    ticks.push([index, "Total App Camera Use (Sec/Hr)"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.createDataTransferSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.MobileKiloBytesPerHr.V != 0 || data2.MobileKiloBytesPerHr.V != 0) {
+    series1.push([index, Math.round(data1.MobileKiloBytesPerHr.V)]);
+    series2.push([index, Math.round(data2.MobileKiloBytesPerHr.V)]);
+    ticks.push([index, "Mobile Transfer Rate"]);
+    index++;
+  }
+  if (data1.WifiKiloBytesPerHr.V != 0 || data2.WifiKiloBytesPerHr.V != 0) {
+    series1.push([index, Math.round(data1.WifiKiloBytesPerHr.V)]);
+    series2.push([index, Math.round(data2.WifiKiloBytesPerHr.V)]);
+    ticks.push([index, "Wifi Transfer Rate"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.createCommDataSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.ConnectivityChanges != 0 || data2.ConnectivityChanges != 0) {
+    series1.push([index, data1.ConnectivityChanges.toFixed(2)]);
+    series2.push([index, data2.ConnectivityChanges.toFixed(2)]);
+    ticks.push([index, "Connectivity Changes"]);
+    index++;
+  }
+  if (data1.WifiDischargeRatePerHr.V != 0 || data2.WifiDischargeRatePerHr.V != 0) {
+    series1.push([index, data1.WifiDischargeRatePerHr.V.toFixed(2)]);
+    series2.push([index, data2.WifiDischargeRatePerHr.V.toFixed(2)]);
+    ticks.push([index, "Wifi Discharge Rate Per Hr"]);
+    index++;
+  }
+  if (data1.WifiTransferTimePercentage != 0 || data2.WifiTransferTimePercentage != 0) {
+    series1.push([index, data1.WifiTransferTimePercentage.toFixed(2)]);
+    series2.push([index, data2.WifiTransferTimePercentage.toFixed(2)]);
+    ticks.push([index, "Wifi Transfer Time Percentage"]);
+    index++;
+  }
+  if (data1.BluetoothDischargeRatePerHr.V != 0 || data2.BluetoothDischargeRatePerHr.V != 0) {
+    series1.push([index, data1.BluetoothDischargeRatePerHr.V.toFixed(2)]);
+    series2.push([index, data2.BluetoothDischargeRatePerHr.V.toFixed(2)]);
+    ticks.push([index, "Bluetooth Discharge Rate Per Hr"]);
+    index++;
+  }
+  if (data1.BluetoothOnTimePercentage != 0 || data2.BluetoothOnTimePercentage != 0) {
+    series1.push([index, data1.BluetoothOnTimePercentage.toFixed(2)]);
+    series2.push([index, data2.BluetoothOnTimePercentage.toFixed(2)]);
+    ticks.push([index, "Bluetooth On Time Percentage"]);
+    index++;
+  }
+  if (data1.BluetoothTransferTimePercentage != 0 || data2.BluetoothTransferTimePercentage != 0) {
+    series1.push([index, data1.BluetoothTransferTimePercentage.toFixed(2)]);
+    series2.push([index, data2.BluetoothTransferTimePercentage.toFixed(2)]);
+    ticks.push([index, "Bluetooth Transfer Time Percentage"]);
+    index++;
+  }
+  if (data1.ModemDischargeRatePerHr.V != 0 || data2.ModemDischargeRatePerHr.V != 0) {
+    series1.push([index, data1.ModemDischargeRatePerHr.V.toFixed(2)]);
+    series2.push([index, data2.ModemDischargeRatePerHr.V.toFixed(2)]);
+    ticks.push([index, "Modem Discharge Rate Per Hr"]);
+    index++;
+  }
+  if (data1.ModemTransferTimePercentage != 0 || data2.ModemTransferTimePercentage != 0) {
+    series1.push([index, data1.ModemTransferTimePercentage.toFixed(2)]);
+    series2.push([index, data2.ModemTransferTimePercentage.toFixed(2)]);
+    ticks.push([index, "Modem Transfer Time Percentage"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.getRatio = function(d1, d2) {
+  d1 = Number(d1.toFixed(1));
+  d2 = Number(d2.toFixed(1));
+  if (d1 == d2) {
+    return null;
+  }
+  if (d1 == 0) {
+    return -d2;
+  }
+  if (d2 == 0) {
+    return d1;
+  }
+  var ratio = d1 / d2;
+  return ratio < 1 ? -(1 / ratio).toFixed(1) : +ratio.toFixed(1);
+};
+historian.histogramstats.createABDataSeries = function(data1, data2) {
+  var res = [];
+  var ABticks = [];
+  var index = 1;
+  var ratio = historian.histogramstats.getRatio(data1.ScreenOnDischargeRatePerHr.V, data2.ScreenOnDischargeRatePerHr.V);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, "Screen On Discharge Rate"]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.ScreenOffDischargeRatePerHr.V, data2.ScreenOffDischargeRatePerHr.V);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, "Screen Off Discharge Rate"]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.ScreenOffUptimePercentage, data2.ScreenOffUptimePercentage);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, "Screen Off Uptime"]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.PartialWakelockTimePercentage, data2.PartialWakelockTimePercentage);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.PARTIAL_WL_TIME]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.KernelOverheadTimePercentage, data2.KernelOverheadTimePercentage);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.KERNEL_WL_TIME]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.MobileKiloBytesPerHr.V, data2.MobileKiloBytesPerHr.V);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.MOBILE_DATA_USE]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.WifiKiloBytesPerHr.V, data2.WifiKiloBytesPerHr.V);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.WIFI_DATA_USE]);
+    index++;
+  }
+  var data1SuspendTimePercentage = 100 - (data1.ScreenOffUptimePercentage + data1.ScreenOnTimePercentage);
+  var data2SuspendTimePercentage = 100 - (data2.ScreenOffUptimePercentage + data2.ScreenOnTimePercentage);
+  ratio = historian.histogramstats.getRatio(data1SuspendTimePercentage, data2SuspendTimePercentage);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, "Suspend Time"]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.TotalAppSyncsPerHr, data2.TotalAppSyncsPerHr);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.APP_SYNCS_TIME]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.TotalAppGPSUseTimePerHour, data2.TotalAppGPSUseTimePerHour);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.APP_GPS_USE_TIME]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.InteractiveTimePercentage, data2.InteractiveTimePercentage);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, "Interactive Time"]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.TotalAppANRCount, data2.TotalAppANRCount);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.APP_ANR_COUNT]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.TotalAppCrashCount, data2.TotalAppCrashCount);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.APP_CRASH_COUNT]);
+    index++;
+  }
+  ratio = historian.histogramstats.getRatio(data1.TotalAppWakeupsPerHr, data2.TotalAppWakeupsPerHr);
+  if (ratio != null) {
+    res.push([index, ratio]);
+    ABticks.push([index, historian.histogramstats.Labels.APP_ALARMS]);
+    index++;
+  }
+  return {ticks:ABticks, series:res};
+};
+historian.histogramstats.createUsageDataSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.MobileActiveTimePercentage != 0 || data2.MobileActiveTimePercentage != 0) {
+    series1.push([index, data1.MobileActiveTimePercentage.toFixed(2)]);
+    series2.push([index, data2.MobileActiveTimePercentage.toFixed(2)]);
+    ticks.push([index, "Mobile Active Time (%)"]);
+    index++;
+  }
+  if (data1.PhoneCallTimePercentage != 0 || data2.PhoneCallTimePercentage != 0) {
+    series1.push([index, data1.PhoneCallTimePercentage.toFixed(2)]);
+    series2.push([index, data2.PhoneCallTimePercentage.toFixed(2)]);
+    ticks.push([index, "Phone Call Time (%)"]);
+    index++;
+  }
+  if (data1.InteractiveTimePercentage != 0 || data2.InteractiveTimePercentage != 0) {
+    series1.push([index, data1.InteractiveTimePercentage.toFixed(2)]);
+    series2.push([index, data2.InteractiveTimePercentage.toFixed(2)]);
+    ticks.push([index, "Interactive Time (%)"]);
+    index++;
+  }
+  if (data1.DeviceIdleModeEnabledTimePercentage != 0 || data2.DeviceIdleModeEnabledTimePercentage != 0) {
+    series1.push([index, data1.DeviceIdleModeEnabledTimePercentage.toFixed(2)]);
+    series2.push([index, data2.DeviceIdleModeEnabledTimePercentage.toFixed(2)]);
+    ticks.push([index, "Idle Mode Enabled Time (%)"]);
+    index++;
+  }
+  if (data1.LowPowerModeEnabledTimePercentage != 0 || data2.LowPowerModeEnabledTimePercentage != 0) {
+    series1.push([index, data1.LowPowerModeEnabledTimePercentage.toFixed(2)]);
+    series2.push([index, data2.LowPowerModeEnabledTimePercentage.toFixed(2)]);
+    ticks.push([index, "Power Save Mode Time (%)"]);
+    index++;
+  }
+  if (data1.SignalScanningTimePercentage != 0 || data2.SignalScanningTimePercentage != 0) {
+    series1.push([index, data1.SignalScanningTimePercentage.toFixed(2)]);
+    series2.push([index, data2.SignalScanningTimePercentage.toFixed(2)]);
+    ticks.push([index, "Signal Scanning Time (%)"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.createScreenDataSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.ScreenOffDischargeRatePerHr.V != 0 || data2.ScreenOffDischargeRatePerHr.V != 0) {
+    series1.push([index, data1.ScreenOffDischargeRatePerHr.V.toFixed(2)]);
+    series2.push([index, data2.ScreenOffDischargeRatePerHr.V.toFixed(2)]);
+    ticks.push([index, "Screen Off Discharge Rate"]);
+    index++;
+  }
+  if (data1.ScreenOnDischargeRatePerHr.V != 0 || data2.ScreenOnDischargeRatePerHr.V != 0) {
+    series1.push([index, data1.ScreenOnDischargeRatePerHr.V.toFixed(2)]);
+    series2.push([index, data2.ScreenOnDischargeRatePerHr.V.toFixed(2)]);
+    ticks.push([index, "Screen On Discharge Rate"]);
+    index++;
+  }
+  if (data1.ScreenOnTimePercentage != 0 || data2.ScreenOnTimePercentage != 0) {
+    series1.push([index, data1.ScreenOnTimePercentage.toFixed(2)]);
+    series2.push([index, data2.ScreenOnTimePercentage.toFixed(2)]);
+    ticks.push([index, "Screen On Time (%)"]);
+    index++;
+  }
+  if (data1.ScreenOffUptimePercentage != 0 || data2.ScreenOffUptimePercentage != 0) {
+    series1.push([index, data1.ScreenOffUptimePercentage.toFixed(2)]);
+    series2.push([index, data2.ScreenOffUptimePercentage.toFixed(2)]);
+    ticks.push([index, "Screen Off Uptime (%)"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.createWakelockDataSeries = function(data1, data2) {
+  var ticks = [];
+  var series1 = [];
+  var series2 = [];
+  var index = 1;
+  if (data1.ScreenOffUptimePercentage != 0 || data2.ScreenOffUptimePercentage != 0) {
+    series1.push([index, data1.ScreenOffUptimePercentage.toFixed(2)]);
+    series2.push([index, data2.ScreenOffUptimePercentage.toFixed(2)]);
+    ticks.push([index, "Screen Off Uptime (%)"]);
+    index++;
+  }
+  if (data1.PartialWakelockTimePercentage != 0 || data2.PartialWakelockTimePercentage != 0) {
+    series1.push([index, data1.PartialWakelockTimePercentage.toFixed(2)]);
+    series2.push([index, data2.PartialWakelockTimePercentage.toFixed(2)]);
+    ticks.push([index, "Partial Wakelock Time (%)"]);
+    index++;
+  }
+  if (data1.FullWakelockTimePercentage != 0 || data2.FullWakelockTimePercentage != 0) {
+    series1.push([index, data1.FullWakelockTimePercentage.toFixed(2)]);
+    series2.push([index, data2.FullWakelockTimePercentage.toFixed(2)]);
+    ticks.push([index, "Full Wakelock Time (%)"]);
+    index++;
+  }
+  if (data1.KernelOverheadTimePercentage != 0 || data2.KernelOverheadTimePercentage != 0) {
+    series1.push([index, data1.KernelOverheadTimePercentage.toFixed(2)]);
+    series2.push([index, data2.KernelOverheadTimePercentage.toFixed(2)]);
+    ticks.push([index, "Kernel Overhead Time (%)"]);
+    index++;
+  }
+  return ({series1:series1, series2:series2, ticks:ticks});
+};
+historian.histogramstats.getTopThree = function(toolTip, table, dataType, mapperFunc) {
+  var maxLen = toolTip.length;
+  for (var i = 0, found = 0;found < 3 && i < table.length;++i) {
+    var curr = mapperFunc(table[i], dataType);
+    if (curr != historian.histogramstats.Constants.BLANK) {
+      toolTip += curr;
+      if (curr.length > maxLen) {
+        maxLen = curr.length;
+      }
+      found++;
+    }
+  }
+  return {tip:toolTip, len:maxLen};
+};
+historian.histogramstats.getToolTipFor = function(label) {
+  var dataType = historian.histogramstats.Constants.BLANK;
+  var toolTipStart = "Top Apps sorted by the difference between the files " + "[App Name (Difference)]\n";
+  switch(label) {
+    case historian.histogramstats.Labels.PARTIAL_WL_TIME_P:
+    case historian.histogramstats.Labels.KERNEL_OVERHEAD_TIME_P:
+    case historian.histogramstats.Labels.TOTAL_APP_SYNCS:
+    case historian.histogramstats.Labels.TOTAL_APP_GPS_USE:
+    case historian.histogramstats.Labels.TOTAL_APP_FLASH_USE:
+    case historian.histogramstats.Labels.TOTAL_APP_CAMERA_USE:
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], historian.histogramstats.Formatters.NONE, function(element, type) {
+        var curr = goog.string.subs("%s (%s  %s)\n", element.Name, element.SecondsPerHrDiff.toFixed(2), historian.histogramstats.Constants.SEC_PER_HR);
+        return curr;
+      });
+    case historian.histogramstats.Labels.MOBILE_TRANSFER_RATE:
+      dataType = historian.histogramstats.Constants.MOBILE;
+    case historian.histogramstats.Labels.WIFI_TRANSFER_RATE:
+      if (dataType == historian.histogramstats.Constants.BLANK) {
+        dataType = historian.histogramstats.Constants.WIFI;
+      }
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], dataType, function(element, type) {
+        var temp;
+        if (type == historian.histogramstats.Constants.MOBILE) {
+          temp = element.MobileMegaBytesPerHourDiff.toFixed(2);
+        } else {
+          temp = element.WifiMegaBytesPerHourDiff.toFixed(2);
+        }
+        return goog.string.subs("%s (%s %s)\n", element.Name, temp, historian.histogramstats.Constants.MB_PER_HR);
+      });
+    case historian.histogramstats.Labels.TOTAL_APP_ANR_COUNT:
+      dataType = historian.histogramstats.Constants.ANR;
+    case historian.histogramstats.Labels.TOTAL_APP_CRASH_COUNT:
+      if (dataType == historian.histogramstats.Constants.BLANK) {
+        dataType = historian.histogramstats.Constants.CRASH;
+      }
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], dataType, function(element, type) {
+        var temp;
+        if (type == historian.histogramstats.Constants.ANR) {
+          temp = element.ANRCountDiff.toFixed(2);
+        } else {
+          temp = element.CrashCountDiff.toFixed(2);
+        }
+        return goog.string.subs("%s (%s %s)\n", element.Name, temp, historian.histogramstats.Constants.COUNT_PER_HR);
+      });
+    case historian.histogramstats.Labels.TOTAL_APP_ALARMS:
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], historian.histogramstats.Formatters.NONE, function(element, type) {
+        var curr = goog.string.subs("%s (%s  %s)\n", element.Name, element.CountPerHrDiff.toFixed(2), historian.histogramstats.Constants.COUNT_PER_HR);
+        return curr;
+      });
+    case historian.histogramstats.Labels.TOTAL_APP_CPU_USE:
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], historian.histogramstats.Formatters.NONE, function(element, type) {
+        var curr = goog.string.subs("%s (%s  %Battery Use)\n", element.Name, element.PowerPctDiff.toFixed(2));
+        return curr;
+      });
+    default:
+      return historian.histogramstats.emptyToolTip();
+  }
+};
+historian.histogramstats.getABToolTipFor = function(label, file, yPos) {
+  if (yPos < 0) {
+    if (file == historian.histogramstats.fileOrdering.getInstance().get(0)) {
+      file = historian.histogramstats.fileOrdering.getInstance().get(1);
+    } else {
+      file = historian.histogramstats.fileOrdering.getInstance().get(0);
+    }
+  }
+  var sign = file == historian.histogramstats.fileOrdering.getInstance().get(0) ? 1 : -1;
+  var dataType = historian.histogramstats.Constants.BLANK;
+  var fileInfo = file == historian.histogramstats.fileOrdering.getInstance().get(0) ? historian.histogramstats.file1_ : historian.histogramstats.file2_;
+  var toolTipStart = "Top Apps for " + fileInfo + " [App Name (Difference)]\n";
+  switch(label) {
+    case historian.histogramstats.Labels.PARTIAL_WL_TIME:
+    case historian.histogramstats.Labels.KERNEL_WL_TIME:
+    case historian.histogramstats.Labels.APP_SYNCS_TIME:
+    case historian.histogramstats.Labels.APP_GPS_USE_TIME:
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], historian.histogramstats.Formatters.NONE, function(element, type) {
+        if (sign != Math.sign(element.SecondsPerHrDiff)) {
+          return historian.histogramstats.Constants.BLANK;
+        }
+        return goog.string.subs("%s (%s  %s)\n", element.Name, Math.abs(element.SecondsPerHrDiff.toFixed(2)), historian.histogramstats.Constants.SEC_PER_HR);
+      });
+    case historian.histogramstats.Labels.MOBILE_DATA_USE:
+      dataType = historian.histogramstats.Constants.MOBILE;
+    case historian.histogramstats.Labels.WIFI_DATA_USE:
+      if (dataType == historian.histogramstats.Constants.BLANK) {
+        dataType = historian.histogramstats.Constants.WIFI;
+      }
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], dataType, function(element, type) {
+        if (type == historian.histogramstats.Constants.MOBILE && sign != Math.sign(element.MobileMegaBytesPerHourDiff) || type == historian.histogramstats.Constants.WIFI && sign != Math.sign(element.WifiMegaBytesPerHourDiff)) {
+          return historian.histogramstats.Constants.BLANK;
+        }
+        var temp;
+        if (type == historian.histogramstats.Constants.MOBILE) {
+          temp = element.MobileMegaBytesPerHourDiff.toFixed(2);
+        } else {
+          temp = element.WifiMegaBytesPerHourDiff.toFixed(2);
+        }
+        return goog.string.subs("%s (%s %s)\n", element.Name, Math.abs(temp), historian.histogramstats.Constants.KB_PER_HR);
+      });
+    case historian.histogramstats.Labels.APP_ANR_COUNT:
+      dataType = historian.histogramstats.Constants.ANR;
+    case historian.histogramstats.Labels.APP_CRASH_COUNT:
+      if (dataType == historian.histogramstats.Constants.BLANK) {
+        dataType = historian.histogramstats.Constants.CRASH;
+      }
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], dataType, function(element, type) {
+        if (type == historian.histogramstats.Constants.ANR && sign != Math.sign(element.ANRCountDiff) || type == historian.histogramstats.Constants.CRASH && sign != Math.sign(element.CrashCountDiff)) {
+          return historian.histogramstats.Constants.BLANK;
+        }
+        var temp;
+        if (type == historian.histogramstats.Constants.ANR) {
+          temp = element.ANRCountDiff.toFixed(2);
+        } else {
+          temp = element.CrashCountDiff.toFixed(2);
+        }
+        return goog.string.subs("%s (%s %s)\n", element.Name, Math.abs(temp), historian.histogramstats.Constants.COUNT_PER_HR);
+      });
+    case historian.histogramstats.Labels.APP_ALARMS:
+      return historian.histogramstats.getTopThree(toolTipStart, historian.histogramstats.MetricMap[label], historian.histogramstats.Formatters.NONE, function(element, type) {
+        if (sign != Math.sign(element.CountPerHrDiff)) {
+          return historian.histogramstats.Constants.BLANK;
+        }
+        return goog.string.subs("%s (%s  %s)\n", element.Name, Math.abs(element.CountPerHrDiff.toFixed(2)), historian.histogramstats.Constants.COUNT_PER_HR);
+      });
+    default:
+      return historian.histogramstats.emptyToolTip();
+  }
+};
+historian.histogramstats.showTooltip = function(x, y, contents, len) {
+  $('<div id="chart-tooltip">' + contents + "</div>").css({width:len * historian.histogramstats.Tooltip.CHAR_TO_PIXEL_MULTIPLIER, top:y + historian.histogramstats.Tooltip.SPACE_ADJUST, left:x + historian.histogramstats.Tooltip.SPACE_ADJUST}).appendTo("body").fadeIn(historian.histogramstats.Tooltip.FADE_IN_MSEC);
+};
+historian.histogramstats.getTooltip = function(tag, label, file, yPos) {
+  switch(tag) {
+    case historian.histogramstats.Charts.WAKELOCK:
+    case historian.histogramstats.Charts.DATA:
+    case historian.histogramstats.Charts.APP:
+      return historian.histogramstats.getToolTipFor(label);
+    case historian.histogramstats.Charts.AB:
+      return historian.histogramstats.getABToolTipFor(label, file, yPos);
+    default:
+      return historian.histogramstats.emptyToolTip();
+  }
+};
+historian.histogramstats.drawToolTips = function(tag, ticks, file) {
+  var previousPoint;
+  $(tag).bind("plothover", function(event, pos, item) {
+    if (item) {
+      if (previousPoint != item.datapoint) {
+        previousPoint = item.datapoint;
+        $(historian.histogramstats.Charts.TOOLTIP).remove();
+        var y = item.datapoint[1].toFixed(2);
+        var label = item.series.xaxis.ticks[item.dataIndex].label;
+        var ret = historian.histogramstats.getTooltip(tag, label, file, y);
+        if (ret.len > 0) {
+          historian.histogramstats.showTooltip(item.pageX, item.pageY, ret.tip, ret.len);
+          $(historian.histogramstats.Charts.TOOLTIP).show();
+        }
+      }
+    } else {
+      $(historian.histogramstats.Charts.TOOLTIP).remove();
+      previousPoint = null;
+    }
+  });
+};
+historian.histogramstats.drawSingleSeriesHistogram = function(series, ticks, tag, yLabel, legendLabel) {
+  if (series.length == 0) {
+    $(".AB").remove();
+    return;
+  }
+  $(historian.histogramstats.Charts.AB).show();
+  var data = [{label:legendLabel, data:series, bars:{show:true, barWidth:historian.histogramstats.BAR_WIDTH, lineWidth:historian.histogramstats.LINE_WIDTH, align:historian.histogramstats.Formatters.CENTER, fillColor:{colors:[historian.histogramstats.Formatters.BLUE1, historian.histogramstats.Formatters.BLUE2]}}, color:historian.histogramstats.Formatters.BLUE3}];
+  var options = {xaxis:{min:0, max:historian.histogramstats.AB_MAX_BARS, mode:null, ticks:ticks, tickLength:0, labelWidth:historian.histogramstats.AB_LABEL_WIDTH, axisLabelUseCanvas:true, axisLabelFontSizePixels:historian.histogramstats.FONT_SIZE, axisLabelFontFamily:historian.histogramstats.Formatters.FONT_FAMILY, axisLabelPadding:historian.histogramstats.LABEL_PADDING}, yaxis:{axisLabel:yLabel, tickDecimals:0, axisLabelFontSizePixels:historian.histogramstats.FONT_SIZE, axisLabelFontFamily:historian.histogramstats.Formatters.FONT_FAMILY, 
+  axisLabelPadding:historian.histogramstats.LABEL_PADDING}, grid:{hoverable:true, clickable:false, autoHighlight:true, borderWidth:0, markings:[{xaxis:{from:0, to:2000}, yaxis:{from:0, to:0}, color:"#000"}, {xaxis:{from:0, to:0}, yaxis:{from:-2000, to:2000}, color:"#000"}], markingsLineWidth:1.5, labelMargin:historian.histogramstats.LABEL_MARGIN}, legend:{show:true, noColumns:1, backgroundOpacity:0.85, position:historian.histogramstats.Formatters.NORTH_EAST}, series:{shadowSize:1}};
+  var p = $.plot($(tag), data, options);
+  $.each(p.getData()[0].data, function(i, el) {
+    var o = p.pointOffset({x:el[0], y:el[1]});
+    var symbol = el[1] < 0 ? "&#9660;" : "&#9650;";
+    var topLoc = el[1] < 0 ? o.top + historian.histogramstats.BOTTOM : o.top - historian.histogramstats.TOP;
+    $('<div class="data-point-label">' + symbol + Math.abs(el[1]) + "x" + "</div>").css({position:historian.histogramstats.Formatters.ABSOLUTE, left:o.left - historian.histogramstats.LEFT_AB, top:topLoc, display:historian.histogramstats.Formatters.NONE}).appendTo(p.getPlaceholder()).fadeIn(historian.histogramstats.Formatters.SLOW);
+  });
+  historian.histogramstats.drawToolTips(tag, ticks, legendLabel);
+};
+historian.histogramstats.createPieSeries = function(map) {
+  var output = [];
+  for (var curr in map) {
+    if (map[curr] == 0) {
+      continue;
+    }
+    var item = {};
+    item.data = map[curr].toFixed(2);
+    if (curr == "NONE_OR_UNKNOWN") {
+      curr = "NONE";
+    }
+    item.label = curr;
+    item.color = historian.histogramstats.getValue(curr);
+    output.push(item);
+  }
+  return output;
+};
+historian.histogramstats.drawPie = function(tag, series) {
+  $.plot($(tag), series, {series:{pie:{show:true, radius:1, combine:{color:"#33FFFF", threshold:0.08}, label:{show:true, radius:3 / 4, formatter:function(label, series) {
+    return '<div style="font-size:8pt ;text-align:center;' + ' padding:2px; color:black;">' + label + "<br/>" + Math.round(series.percent) + "%</div>";
+  }}}}, legend:{show:false}});
+};
+historian.histogramstats.drawHistogram = function(series1, series2, ticks, tag, yLabel) {
+  var data = [{label:historian.histogramstats.file1_, data:series1, bars:{show:true, barWidth:historian.histogramstats.BAR_WIDTH, order:1, lineWidth:historian.histogramstats.LINE_WIDTH, align:historian.histogramstats.Formatters.CENTER, fillColor:{colors:[historian.histogramstats.Formatters.BLUE1, historian.histogramstats.Formatters.BLUE2]}}, color:historian.histogramstats.Formatters.BLUE3}, {label:historian.histogramstats.file2_, data:series2, bars:{show:true, barWidth:historian.histogramstats.BAR_WIDTH, 
+  order:2, lineWidth:historian.histogramstats.LINE_WIDTH, align:historian.histogramstats.Formatters.CENTER, fillColor:{colors:[historian.histogramstats.Formatters.RED1, historian.histogramstats.Formatters.RED2]}}, color:historian.histogramstats.Formatters.RED3}];
+  var options = {xaxis:{min:0, max:historian.histogramstats.MAX_BARS, mode:null, ticks:ticks, tickLength:0, axisLabelUseCanvas:true, axisLabelFontSizePixels:historian.histogramstats.FONT_SIZE, axisLabelFontFamily:historian.histogramstats.Formatters.FONT_FAMILY, axisLabelPadding:historian.histogramstats.LABEL_PADDING, labelWidth:historian.histogramstats.LABEL_WIDTH}, yaxis:{axisLabel:yLabel, tickDecimals:0, axisLabelFontSizePixels:historian.histogramstats.FONT_SIZE, axisLabelFontFamily:historian.histogramstats.Formatters.FONT_FAMILY, 
+  axisLabelPadding:historian.histogramstats.LABEL_PADDING}, grid:{hoverable:true, clickable:false, borderWidth:0, borderColor:historian.histogramstats.Formatters.LIGHT_GRAY1, labelMargin:historian.histogramstats.LABEL_MARGIN, backgroundColor:{colors:[historian.histogramstats.Formatters.LIGHT_GRAY2, historian.histogramstats.Formatters.DARK_GRAY]}}, legend:{position:historian.histogramstats.Formatters.NORTH_EAST, labelBoxBorderColor:{colors:[historian.histogramstats.Formatters.LIGHT_GRAY2, historian.histogramstats.Formatters.DARK_GRAY]}, 
+  backgroundColor:{colors:[historian.histogramstats.Formatters.LIGHT_GRAY2, historian.histogramstats.Formatters.DARK_GRAY]}}, series:{shadowSize:1}};
+  var p = $.plot($(tag), data, options);
+  $.each(p.getData()[0].data, function(i, el) {
+    var o = p.pointOffset({x:el[0], y:el[1]});
+    $('<div class="data-point-label">' + el[1] + "</div>").css({position:historian.histogramstats.Formatters.ABSOLUTE, left:o.left - historian.histogramstats.LEFT1_, top:o.top - historian.histogramstats.TOP, display:historian.histogramstats.Formatters.NONE}).appendTo(p.getPlaceholder()).fadeIn(historian.histogramstats.Formatters.SLOW);
+  });
+  $.each(p.getData()[1].data, function(i, el) {
+    var o = p.pointOffset({x:el[0], y:el[1]});
+    $('<div class="data-point-label">' + el[1] + "</div>").css({position:historian.histogramstats.Formatters.ABSOLUTE, left:o.left - historian.histogramstats.LEFT2_, top:o.top - historian.histogramstats.TOP, display:historian.histogramstats.Formatters.NONE}).appendTo(p.getPlaceholder()).fadeIn(historian.histogramstats.Formatters.SLOW);
+  });
+  historian.histogramstats.drawToolTips(tag, ticks, undefined);
+};
+historian.histogramstats.createTopMetricsTable = function(array, index1, index2) {
+  if (array.length == 0) {
+    $(".ABtable").hide();
+    return;
+  }
+  $(".ABtable").show();
+  var file1 = index1 == 1 ? historian.histogramstats.file1_ : historian.histogramstats.file2_;
+  var file2 = index2 == 1 ? historian.histogramstats.file1_ : historian.histogramstats.file2_;
+  var headRow = ["Metric", "Name", "Total Value (" + file1 + ")", "Total Value (" + file2 + ")", "Value/Hr (" + file1 + ")", "Value/Hr (" + file2 + ")", "Count (" + file1 + ")", "Count (" + file2 + ")", "Count/Hr (" + file1 + ")", "Count/Hr (" + file2 + ")"];
+  var bodyRows = goog.array.map(array, function(data) {
+    return [data.metric, data.name, data.value1, data.value2, data.nvalue1, data.nvalue2, data.count1, data.count2, data.ncount1, data.ncount2];
+  });
+  var table = historian.tables.createTable(headRow, bodyRows).addClass("summary-content to-datatable no-paging").addClass("no-ordering no-searching no-info");
+  $("#topmetric").empty().append("<span>Top metrics for " + file1 + " as compared with " + file2 + ":</span>").append(table);
+  historian.tables.activateDataTable(table);
+  historian.tables.activateTableCopy(table);
+};
+historian.histogramstats.generateTopMetrics = function(series, metrics, sign, index, index2) {
+  var topMetricTable = [];
+  var count = 0;
+  for (var i = 0;i < metrics.length;++i) {
+    if (metrics[i].length < 2 || series[i][1] < 0) {
+      continue;
+    }
+    switch(metrics[i][1]) {
+      case historian.histogramstats.Labels.PARTIAL_WL_TIME:
+        var tbl = historian.histogramstats.combinedCheckin.UserspaceWakelocksCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].SecondsPerHrDiff) == sign) {
+            topMetricTable[count++] = {metric:"Userspace Wakelock", name:tbl[j].Name, value1:historian.time.formatDuration(tbl[j].Entries[index].Duration / historian.time.NSECS_IN_MSEC), nvalue1:tbl[j].Entries[index].SecondsPerHr.toFixed(1) + " Sec/Hr", count1:tbl[j].Entries[index].Count.toString(), ncount1:tbl[j].Entries[index].CountPerHour.toFixed(1), value2:historian.time.formatDuration(tbl[j].Entries[index2].Duration / historian.time.NSECS_IN_MSEC), nvalue2:tbl[j].Entries[index2].SecondsPerHr.toFixed(1) + 
+            " Sec/Hr", count2:tbl[j].Entries[index2].Count.toString(), ncount2:tbl[j].Entries[index2].CountPerHour.toFixed(1)};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.KERNEL_WL_TIME:
+        var tbl = historian.histogramstats.combinedCheckin.KernelWakelocksCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].SecondsPerHrDiff) == sign) {
+            topMetricTable[count++] = {metric:"Kernel Wakelock", name:tbl[j].Name, value1:historian.time.formatDuration(tbl[j].Entries[index].Duration / historian.time.NSECS_IN_MSEC), nvalue1:tbl[j].Entries[index].SecondsPerHr.toFixed(1) + " Sec/Hr", count1:tbl[j].Entries[index].Count.toString(), ncount1:tbl[j].Entries[index].CountPerHour.toFixed(1), value2:historian.time.formatDuration(tbl[j].Entries[index2].Duration / historian.time.NSECS_IN_MSEC), nvalue2:tbl[j].Entries[index2].SecondsPerHr.toFixed(1) + 
+            " Sec/Hr", count2:tbl[j].Entries[index2].Count.toString(), ncount2:tbl[j].Entries[index2].CountPerHour.toFixed(1)};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.MOBILE_DATA_USE:
+        var tbl = historian.histogramstats.combinedCheckin.TopMobileTrafficAppsCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].MobileMegaBytesPerHourDiff) == sign) {
+            topMetricTable[count++] = {metric:"Mobile Data (MB)", name:tbl[j].Name, value1:tbl[j].Entries[index].MobileMegaBytes.toFixed(2).toString(), nvalue1:tbl[j].Entries[index].MobileMegaBytesPerHour.toFixed(1) + " MB/Hr", count1:"-", ncount1:"-", value2:tbl[j].Entries[index2].MobileMegaBytes.toFixed(2).toString(), nvalue2:tbl[j].Entries[index2].MobileMegaBytesPerHour.toFixed(1) + " MB/Hr", count2:"-", ncount2:"-"};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.WIFI_DATA_USE:
+        var tbl = historian.histogramstats.combinedCheckin.TopWifiTrafficAppsCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].WifiMegaBytesPerHourDiff) == sign) {
+            topMetricTable[count++] = {metric:"Wifi Data (MB)", name:tbl[j].Name, value1:tbl[j].Entries[index].WifiMegaBytes.toFixed(2).toString(), nvalue1:tbl[j].Entries[index].WifiMegaBytesPerHour.toFixed(1) + " MB/Hr", count1:"-", ncount1:"-", value2:tbl[j].Entries[index2].WifiMegaBytes.toFixed(2).toString(), nvalue2:tbl[j].Entries[index2].WifiMegaBytesPerHour.toFixed(1) + " MB/Hr", count2:"-", ncount2:"-"};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.APP_SYNCS_TIME:
+        var tbl = historian.histogramstats.combinedCheckin.SyncTasksCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].SecondsPerHrDiff) == sign) {
+            topMetricTable[count++] = {metric:"App Syncs", name:tbl[j].Name, value1:historian.time.formatDuration(tbl[j].Entries[index].Duration / historian.time.NSECS_IN_MSEC), nvalue1:tbl[j].Entries[index].SecondsPerHr.toFixed(1) + " Sec/Hr", count1:tbl[j].Entries[index].Count.toString(), ncount1:tbl[j].Entries[index].CountPerHour.toFixed(1), value2:historian.time.formatDuration(tbl[j].Entries[index2].Duration / historian.time.NSECS_IN_MSEC), nvalue2:tbl[j].Entries[index2].SecondsPerHr.toFixed(1) + 
+            " Sec/Hr", count2:tbl[j].Entries[index2].Count.toString(), ncount2:tbl[j].Entries[index2].CountPerHour.toFixed(1)};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.APP_GPS_USE_TIME:
+        var tbl = historian.histogramstats.combinedCheckin.GPSUseCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].SecondsPerHrDiff) == sign) {
+            topMetricTable[count++] = {metric:"GPS Use", name:tbl[j].Name, value1:historian.time.formatDuration(tbl[j].Entries[index].Duration / historian.time.NSECS_IN_MSEC), nvalue1:tbl[j].Entries[index].SecondsPerHr.toFixed(1) + " Sec/Hr", count1:tbl[j].Entries[index].Count.toString(), ncount1:tbl[j].Entries[index].CountPerHour.toFixed(1), value2:historian.time.formatDuration(tbl[j].Entries[index2].Duration / historian.time.NSECS_IN_MSEC), nvalue2:tbl[j].Entries[index2].SecondsPerHr.toFixed(1) + 
+            " Sec/Hr", count2:tbl[j].Entries[index2].Count.toString(), ncount2:tbl[j].Entries[index2].CountPerHour.toFixed(1)};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.APP_ANR_COUNT:
+        var tbl = historian.histogramstats.combinedCheckin.ANRAndCrashCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].ANRCountDiff) == sign) {
+            topMetricTable[count++] = {metric:"ANR Count", name:tbl[j].Name, value1:"-", nvalue1:"-", count1:tbl[j].Entries[index].ANRCount.toString(), ncount1:"-", value2:"-", nvalue2:"-", count2:tbl[j].Entries[index2].ANRCount.toString(), ncount2:"-"};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.APP_CRASH_COUNT:
+        var tbl = historian.histogramstats.combinedCheckin.ANRAndCrashCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].CrashCountDiff) == sign) {
+            topMetricTable[count++] = {metric:"Crash Count", name:tbl[j].Name, value1:"-", nvalue1:"-", count1:tbl[j].Entries[index].CrashCount.toString(), ncount1:"-", value2:"-", nvalue2:"-", count2:tbl[j].Entries[index2].CrashCount.toString(), ncount2:"-"};
+            break;
+          }
+        }
+        break;
+      case historian.histogramstats.Labels.APP_ALARMS:
+        var tbl = historian.histogramstats.combinedCheckin.AppWakeupsCombined;
+        if (!tbl) {
+          continue;
+        }
+        for (var j = 0;j < tbl.length;++j) {
+          if (Math.sign(tbl[j].CountPerHrDiff) == sign) {
+            topMetricTable[count++] = {metric:"App Alarms Count", name:tbl[j].Name, value1:"-", nvalue1:"-", count1:tbl[j].Entries[index].Count.toFixed(2).toString(), ncount1:tbl[j].Entries[index].CountPerHr.toFixed(1), value2:"-", nvalue2:"-", count2:tbl[j].Entries[index2].Count.toFixed(2).toString(), ncount2:tbl[j].Entries[index2].CountPerHr.toFixed(1)};
+            break;
+          }
+        }
+        break;
+      default:
+        continue;
+    }
+  }
+  return topMetricTable;
+};
+historian.histogramstats.drawAppHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createAppDataSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.APP, historian.histogramstats.Constants.BLANK);
+  } else {
+    $("#appdata").remove();
+  }
+};
+historian.histogramstats.drawWakelockHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createWakelockDataSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.WAKELOCK, historian.histogramstats.Constants.PERCENTAGE);
+  } else {
+    $("#wakelockdata").remove();
+  }
+};
+historian.histogramstats.cleanUpPies = function(pie_label, chart_label1, chart_label2, series1, series2) {
+  if (goog.array.isEmpty(series1) && goog.array.isEmpty(series2)) {
+    $(pie_label).remove();
+    return;
+  }
+  if (goog.array.isEmpty(series1)) {
+    $(chart_label1).text("No data found for " + historian.histogramstats.file1_);
+  } else {
+    historian.histogramstats.drawPie(chart_label1, series1);
+  }
+  if (goog.array.isEmpty(series2)) {
+    $(chart_label2).text("No data found for " + historian.histogramstats.file2_);
+  } else {
+    historian.histogramstats.drawPie(chart_label2, series2);
+  }
+};
+historian.histogramstats.drawScreenHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createScreenDataSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.SCREEN, historian.histogramstats.Constants.BLANK);
+  } else {
+    $("#screendata").remove();
+  }
+  var pieSeries1 = historian.histogramstats.createPieSeries(stats1.ScreenBrightness);
+  var pieSeries2 = historian.histogramstats.createPieSeries(stats2.ScreenBrightness);
+  $("#screen-pie-label").text("Screen Brigthness (" + historian.histogramstats.file1_ + " - " + historian.histogramstats.file2_ + ")");
+  historian.histogramstats.cleanUpPies(".screen-brightness-pie", historian.histogramstats.Charts.SCREEN_PIE_CHART1, historian.histogramstats.Charts.SCREEN_PIE_CHART2, pieSeries1, pieSeries2);
+};
+historian.histogramstats.drawDataTransferHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createDataTransferSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.DATA, historian.histogramstats.Constants.KB_PER_HR);
+  } else {
+    $("#transferdata").remove();
+  }
+};
+historian.histogramstats.drawUsageHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createUsageDataSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.USAGE, historian.histogramstats.Constants.PERCENTAGE);
+  } else {
+    $("#usagedata").remove();
+  }
+  var pieSeries1 = historian.histogramstats.createPieSeries(stats1.SignalStrength);
+  var pieSeries2 = historian.histogramstats.createPieSeries(stats2.SignalStrength);
+  $("#signal-pie-label").text("Device Signal Strength (" + historian.histogramstats.file1_ + " - " + historian.histogramstats.file2_ + ")");
+  historian.histogramstats.cleanUpPies(".phone-signal-strength-pie", historian.histogramstats.Charts.SIGNAL_PIE_CHART1, historian.histogramstats.Charts.SIGNAL_PIE_CHART2, pieSeries1, pieSeries2);
+};
+historian.histogramstats.drawCommHistogram = function(stats1, stats2) {
+  var series = historian.histogramstats.createCommDataSeries(stats1, stats2);
+  if (series.ticks.length > 0) {
+    historian.histogramstats.drawHistogram(series.series1, series.series2, series.ticks, historian.histogramstats.Charts.COMM, historian.histogramstats.Constants.BLANK);
+  } else {
+    $("#commdata").remove();
+  }
+  var pieSeries1 = historian.histogramstats.createPieSeries(stats1.WifiSignalStrength);
+  var pieSeries2 = historian.histogramstats.createPieSeries(stats2.WifiSignalStrength);
+  $("#wifi-pie-label").text("Wifi Signal Strength (" + historian.histogramstats.file1_ + " - " + historian.histogramstats.file2_ + ")");
+  historian.histogramstats.cleanUpPies(".wifi-signal-strength-pie", historian.histogramstats.Charts.WIFI_PIE_CHART1, historian.histogramstats.Charts.WIFI_PIE_CHART2, pieSeries1, pieSeries2);
+};
+historian.histogramstats.drawABHistogram = function(file1VsFile2, file2VsFile1) {
+  historian.histogramstats.drawSingleSeriesHistogram(file1VsFile2.series, file1VsFile2.ticks, historian.histogramstats.Charts.AB, historian.histogramstats.Constants.BLANK, historian.histogramstats.fileOrdering.getInstance().get(0));
+  historian.histogramstats.topMetricTable12 = historian.histogramstats.generateTopMetrics(file1VsFile2.series, file1VsFile2.ticks, 1, 0, 1);
+  historian.histogramstats.topMetricTable21 = historian.histogramstats.generateTopMetrics(file2VsFile1.series, file2VsFile1.ticks, -1, 1, 0);
+  historian.histogramstats.createTopMetricsTable(historian.histogramstats.topMetricTable12, 1, 2);
+};
+historian.histogramstats.refreshAB = function(order, file1VsFile2, file2VsFile1) {
+  var data;
+  var tbl, lbl, index1, index2;
+  if (order == historian.histogramstats.Order.FILE1_VS_FILE2) {
+    data = file1VsFile2;
+    lbl = historian.histogramstats.fileOrdering.getInstance().get(0);
+    tbl = historian.histogramstats.topMetricTable12;
+    index1 = 1;
+    index2 = 2;
+  } else {
+    data = file2VsFile1;
+    lbl = historian.histogramstats.fileOrdering.getInstance().get(1);
+    tbl = historian.histogramstats.topMetricTable21;
+    index1 = 2;
+    index2 = 1;
+  }
+  historian.histogramstats.drawSingleSeriesHistogram(data.series, data.ticks, historian.histogramstats.Charts.AB, historian.histogramstats.Constants.BLANK, lbl);
+  historian.histogramstats.createTopMetricsTable(tbl, index1, index2);
+};
+historian.histogramstats.combineFileNames_ = function(fileName1, fileName2) {
+  return fileName1 + " vs " + fileName2;
+};
+historian.histogramstats.setFileNames_ = function(fileName1, fileName2) {
+  historian.histogramstats.fileOrdering.getInstance().set(historian.histogramstats.combineFileNames_(historian.histogramstats.file1_, historian.histogramstats.file2_), 0);
+  historian.histogramstats.fileOrdering.getInstance().set(historian.histogramstats.combineFileNames_(historian.histogramstats.file2_, historian.histogramstats.file1_), 1);
+};
+historian.histogramstats.addSelectOptions = function() {
+  var select = document.getElementById("ABSelector");
+  var option = document.createElement("option");
+  option.text = historian.histogramstats.fileOrdering.getInstance().get(0);
+  option.value = historian.histogramstats.Order.FILE1_VS_FILE2;
+  select.add(option);
+  option = document.createElement("option");
+  option.text = historian.histogramstats.fileOrdering.getInstance().get(1);
+  option.value = historian.histogramstats.Order.FILE2_VS_FILE1;
+  select.add(option);
+};
+historian.histogramstats.initialize = function(data1, data2, stats1, stats2, combinedCheckin, fileName1, fileName2) {
+  historian.histogramstats.setFileNames_(fileName1, fileName2);
+  historian.histogramstats.addSelectOptions();
+  historian.histogramstats.combinedCheckin = combinedCheckin;
+  historian.histogramstats.generateColorMap();
+  historian.histogramstats.generateMetricsMap();
+  var file1VsFile2 = historian.histogramstats.createABDataSeries(stats1, stats2);
+  var file2VsFile1 = historian.histogramstats.createABDataSeries(stats2, stats1);
+  historian.histogramstats.drawABHistogram(file1VsFile2, file2VsFile1);
+  $("#ABSelector").on("change", function() {
+    var order = parseInt($(this).val(), 10);
+    historian.histogramstats.refreshAB(order, file1VsFile2, file2VsFile1);
+  });
+  $("#exportLogSummaryComparation").on("click", function() {
+    console.log("hahaha:" + data1.entries.length + " :" + data2.entries.length);
+    function getLogSumary(entries) {
+      var myMap = new Map;
+      entries.forEach(function(element) {
+        var v = myMap.get(element.seriesName);
+        if (v) {
+          myMap.set(element.seriesName, v + 1);
+        } else {
+          myMap.set(element.seriesName, 1);
+        }
+      });
+      return myMap;
+    }
+    var myMap1 = getLogSumary(data1.entries);
+    var myMap2 = getLogSumary(data2.entries);
+    var data = "TAG," + fileName1 + "," + fileName2 + "\n";
+    var summary = myMap1.entries();
+    do {
+      var e = summary.next();
+      if (!e || !e.value) {
+        break;
+      }
+      var v2 = myMap2.get(e.value[0]);
+      myMap2["delete"](e.value[0]);
+      data += '"' + e.value[0] + '",' + e.value[1] + "," + (v2 ? v2 : "0") + "\n";
+    } while (true);
+    var summary2 = myMap2.entries();
+    do {
+      var e$9 = summary2.next();
+      if (!e$9 || !e$9.value) {
+        break;
+      }
+      data += '"' + e$9.value[0] + '",0,' + e$9.value[1] + "\n";
+    } while (true);
+    var blob = new Blob([data], {type:"text/plain;charset=utf-8"});
+    saveAs(blob, "log_summary_compare.csv");
+  });
+  historian.histogramstats.drawUsageHistogram(stats1, stats2);
+  historian.histogramstats.drawScreenHistogram(stats1, stats2);
+  historian.histogramstats.drawWakelockHistogram(stats1, stats2);
+  historian.histogramstats.drawAppHistogram(stats1, stats2);
+  historian.histogramstats.drawDataTransferHistogram(stats1, stats2);
+  historian.histogramstats.drawCommHistogram(stats1, stats2);
+};
+goog.provide("historian.LevelData");
+goog.provide("historian.LevelData.Listener");
+goog.require("goog.array");
+goog.require("goog.asserts");
+goog.require("historian.LineGroup");
+goog.require("historian.constants");
+goog.require("historian.metrics");
+goog.require("historian.utils");
+historian.LevelData = function(groups, defaultLevelMetric, levelConfigs, opt_container, opt_nameToLineGroup) {
+  this.listeners_ = [];
+  this.groups_ = groups;
+  this.lineGroups_ = opt_nameToLineGroup || {};
+  this.levelMetrics_ = [defaultLevelMetric];
+  this.levelMetric_ = defaultLevelMetric;
+  this.levelConfigs_ = levelConfigs;
+  this.rateOfChangeData_ = {};
+  this.showRateOfChange_ = false;
+  this.prevRateOfChangeState_ = false;
+  this.container_ = opt_container || null;
+  if (this.container_) {
+    var rateOfChangeToggle = this.container_.find(".show-rate-of-change");
+    rateOfChangeToggle.change(function(event) {
+      this.showRateOfChange_ = $(event.target).is(":checked");
+      this.callListeners_();
+    }.bind(this));
+    this.container_.find(historian.constants.Elements.LEVEL_SELECT).change(function(event) {
+      var selected = ($(event.target).val() || "");
+      this.setLevel(selected);
+      rateOfChangeToggle.prop("disabled", !selected);
+    }.bind(this));
+    this.addSeriesSelector_();
+  }
+};
+historian.LevelData.Listener;
+historian.LevelData.prototype.getRateOfChangeData_ = function() {
+  var data = [];
+  this.levelMetrics_.forEach(function(metric) {
+    if (!(metric in this.rateOfChangeData_)) {
+      if (historian.metrics.isScreenOffDischargeMetric(metric)) {
+        this.rateOfChangeData_[metric] = this.getOriginalData(metric);
+      } else {
+        this.rateOfChangeData_[metric] = historian.utils.generateDerivative(this.getOriginalData(metric));
+      }
+    }
+    data.push(this.rateOfChangeData_[metric]);
+  }, this);
+  return data;
+};
+historian.LevelData.prototype.setLevel = function(name) {
+  if (this.levelMetric_ != name) {
+    var prevLevelMetric = this.levelMetric_;
+    this.levelMetric_ = name;
+    if (name in this.lineGroups_) {
+      this.levelMetrics_ = this.lineGroups_[name].names;
+    } else {
+      this.levelMetrics_ = [name];
+    }
+    if (this.container_) {
+      var rateOfChangeToggle = this.container_.find(".show-rate-of-change");
+      if (!historian.metrics.isScreenOffDischargeMetric(prevLevelMetric)) {
+        this.prevRateOfChangeState_ = rateOfChangeToggle.is(":checked");
+      }
+      if (historian.metrics.isScreenOffDischargeMetric(this.levelMetric_)) {
+        rateOfChangeToggle.prop("checked", true).change();
+        rateOfChangeToggle.closest(".settings-section").hide();
+      } else {
+        rateOfChangeToggle.closest(".settings-section").show();
+        rateOfChangeToggle.prop("checked", this.prevRateOfChangeState_).change();
+      }
+    }
+    this.callListeners_();
+  }
+};
+historian.LevelData.prototype.addSeriesSelector_ = function() {
+  var options = [];
+  for (var group in this.groups_) {
+    if (historian.metrics.isSelectableAsLevel(this.groups_[group])) {
+      options.push(group);
+    }
+  }
+  for (var group$10 in this.lineGroups_) {
+    options.push(group$10);
+  }
+  options.sort();
+  var select = this.container_.find(historian.constants.Elements.LEVEL_SELECT);
+  historian.utils.setupDropdown(select, options, "Choose line");
+  if (this.levelMetric_) {
+    select.val(this.levelMetric_).trigger("change");
+  }
+};
+historian.LevelData.prototype.getVisibleDomain = function() {
+  var entries = this.getData();
+  if (entries.length == 0) {
+    return null;
+  }
+  var flattened = [];
+  entries.forEach(function(e) {
+    flattened = flattened.concat(e);
+  });
+  var startExtent = d3.extent(flattened, function(entry) {
+    return entry.startTime;
+  });
+  var endExtent = d3.extent(flattened, function(entry) {
+    return entry.endTime;
+  });
+  return {min:startExtent[0], max:endExtent[1]};
+};
+historian.LevelData.prototype.getOriginalData = function(metric) {
+  var group = this.getGroupData(metric);
+  if (!group) {
+    return [];
+  }
+  if (metric == historian.metrics.Csv.AM_PROC) {
+    var idx = goog.array.findIndex(group.series, function(series) {
+      return series.name == historian.metrics.Csv.AM_PROC_START;
+    });
+    return idx == -1 ? [] : group.series[idx].values;
+  }
+  return group.series[0].values;
+};
+historian.LevelData.prototype.getData = function() {
+  if (this.showRateOfChange_) {
+    return this.getRateOfChangeData_();
+  }
+  var data = [];
+  this.levelMetrics_.forEach(function(metric) {
+    var group = this.getOriginalData(metric);
+    if (group.length > 0) {
+      data.push(group);
+    }
+  }, this);
+  return data;
+};
+historian.LevelData.prototype.getGroupData = function(groupName) {
+  if (!(groupName in this.groups_)) {
+    return null;
+  }
+  goog.asserts.assert(this.groups_[groupName].series.length > 0, "all groups should have at least 1 series");
+  return this.groups_[groupName];
+};
+historian.LevelData.prototype.getConfig = function() {
+  var name = this.levelMetric_;
+  if (this.showRateOfChange_) {
+    name += historian.metrics.ROC_SUFFIX;
+  }
+  return this.levelConfigs_.getConfig(name, this.showRateOfChange_, this.getData());
+};
+historian.LevelData.prototype.registerListener = function(listener) {
+  this.listeners_.push(listener);
+};
+historian.LevelData.prototype.callListeners_ = function() {
+  this.listeners_.forEach(function(listener) {
+    listener();
+  });
+};
+goog.provide("historian.LevelLine");
+goog.provide("historian.LevelLine.Data");
+goog.require("goog.array");
+goog.require("goog.asserts");
+goog.require("goog.string");
+goog.require("historian.Context");
+goog.require("historian.color");
+goog.require("historian.constants");
+goog.require("historian.data");
+goog.require("historian.historianV2Logs");
+goog.require("historian.levelSummary");
+goog.require("historian.levelSummary.Dimensions");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.time");
+goog.require("historian.utils");
+goog.scope(function() {
+  var LINE_CLASS_ = "level-line";
+  var LINE_CLASS_CONNECTOR_ = "level-line-connector";
+  historian.LevelLine = function(context, levelData, levelSummaryData, showReportTaken, overflowMs, opt_levelSummaries, opt_container) {
+    this.context_ = context;
+    this.allLevelData_ = levelData;
+    this.levelData_ = levelData.getData();
+    this.levelSummaryData_ = levelSummaryData;
+    this.config_ = levelData.getConfig();
+    this.levelDetailSummary_ = opt_levelSummaries;
+    this.displayedLevelData_ = new historian.LevelLine.Data(this.levelData_, context, this.config_.enableSampling);
+    this.levelLine_ = d3.line().x(function(d) {
+      return context.xScale(d.startTime);
+    }).y(function(d) {
+      return context.yScale(d.value);
+    }).curve(d3.curveLinear);
+    this.timeInfo_ = new historian.LevelLine.TimeInfo_(this.context_, this.displayedLevelData_, this.config_, this.levelSummaryData_, this.levelDetailSummary_);
+    this.showReportTaken_ = showReportTaken;
+    this.overflowMs_ = overflowMs;
+    this.container_ = opt_container || null;
+    this.render();
+  };
+  historian.LevelLine.LEGEND_SIZE_PX_ = 15;
+  historian.LevelLine.LEGEND_X_OFFSET = 80;
+  historian.LevelLine.LEGEND_X_ADDITIONAL_OFFSET = 20;
+  historian.LevelLine.LEGEND_Y_PADDING = 10;
+  historian.LevelLine.POWER_DISPLAY_X_OFFSET_ = 250;
+  historian.LevelLine.POWER_DISPLAY_Y_OFFSET_ = 10;
+  historian.LevelLine.LEGEND_CLASS_ = "level-legend";
+  historian.LevelLine.VIEW_INFO_CLASS_ = "level-view-info";
+  historian.LevelLine.LINE_HIGHLIGHTER_CLASS_ = "level-highlighted";
+  historian.LevelLine.TIME_INFO_CLASS_ = "level-timeinfo";
+  historian.LevelLine.prototype.clear = function() {
+    if (!this.container_) {
+      return;
+    }
+    this.container_.find(historian.LevelLine.VIEW_INFO_CLASS_).remove();
+    this.container_.find(LINE_CLASS_).remove();
+    this.container_.find(historian.LevelLine.LEGEND_CLASS_).remove();
+    this.container_.find(historian.LevelLine.LINE_HIGHLIGHTER_CLASS_).remove();
+    this.container_.find(historian.LevelLine.TIME_INFO_CLASS_).remove();
+    this.context_.svgLevelEventMarkers.selectAll("*").remove();
+  };
+  historian.LevelLine.Data = function(data, context, enableSampling) {
+    this.context_ = context;
+    this.enableSampling_ = enableSampling;
+    this.processed_ = false;
+    this.initialData_ = data;
+    this.processedData_ = this.initialData_;
+    this.filteredData_ = this.initialData_;
+    this.processData_(true);
+  };
+  historian.LevelLine.prototype.render = function() {
+    this.displayTotalCharge_();
+    this.renderLevelLine_();
+    this.renderLevelSummaries();
+    this.renderLegend_();
+    this.renderEventMarkers_();
+  };
+  historian.LevelLine.prototype.resize = function() {
+    this.renderLevelLine_();
+    this.renderLevelSummaries();
+    this.renderLegend_();
+    this.timeInfo_.hide();
+    this.renderEventMarkers_();
+  };
+  historian.LevelLine.prototype.update = function() {
+    if (this.config_.displayPowerInfo) {
+      this.displayTotalCharge_();
+    }
+    this.displayedLevelData_.processData_(false);
+    this.renderLevelLine_();
+    this.renderLevelSummaries();
+    this.renderLegend_();
+    this.timeInfo_.hide();
+    this.renderEventMarkers_();
+  };
+  historian.LevelLine.prototype.displayTotalCharge_ = function() {
+    this.context_.svg.selectAll("." + historian.LevelLine.VIEW_INFO_CLASS_).remove();
+    if (!this.config_.displayPowerInfo) {
+      return;
+    }
+    var levelViewInfo = this.context_.svg.append("g").attr("class", historian.LevelLine.VIEW_INFO_CLASS_);
+    var startTime = this.context_.invertPosition(0);
+    var endTime = this.context_.invertPosition(this.context_.visSize[historian.constants.WIDTH]);
+    var visibleData = historian.utils.inTimeRange(startTime, endTime, this.allLevelData_.getOriginalData(historian.metrics.Csv.POWER_MONITOR));
+    var total = historian.utils.calculateTotalChargeFormatted(visibleData);
+    var avg = historian.LevelLine.calculateAvgCurrent_(visibleData);
+    var text = goog.string.subs("Power stats for current view: " + "[ Total charge: %s mAh ]  [ Average current: %s mA ]", total, avg);
+    levelViewInfo.append("text").attr("x", historian.LevelLine.POWER_DISPLAY_X_OFFSET_).attr("y", historian.LevelLine.POWER_DISPLAY_Y_OFFSET_).text(text);
+  };
+  historian.LevelLine.calculateAvgCurrent_ = function(data) {
+    var total = 0;
+    data.forEach(function(d) {
+      total += d.value;
+    });
+    var avgMA = data.length == 0 ? 0 : total / data.length;
+    return avgMA.toFixed(2);
+  };
+  historian.LevelLine.Data.prototype.getDisplayedData = function() {
+    var startTime = this.context_.invertPosition(0);
+    var endTime = this.context_.invertPosition(this.context_.visSize[historian.constants.WIDTH]);
+    this.filteredData_ = this.processedData_.map(function(pd) {
+      return historian.utils.inTimeRange(startTime, endTime, pd);
+    });
+    historian.LevelLine.Data.adjustLevelData_(this.filteredData_, this.initialData_);
+    return this.filteredData_;
+  };
+  historian.LevelLine.Data.adjustLevelData_ = function(filteredDataArrays, initialDataArrays) {
+    if (filteredDataArrays == null || initialDataArrays == null) {
+      return;
+    }
+    goog.asserts.assert(filteredDataArrays.length == initialDataArrays.length, "list of filteredData and initialData have different lengths: " + filteredDataArrays.length + " vs " + initialDataArrays.length);
+    for (var i = 0;i < filteredDataArrays.length;i++) {
+      var filtered = filteredDataArrays[i];
+      var initial = initialDataArrays[i];
+      if (filtered.length == 0 || initial.length == 0) {
+        continue;
+      }
+      var last = filtered[filtered.length - 1];
+      var value = last.value;
+      goog.asserts.assert(filtered.length <= initial.length, "filtered length: " + filtered.length + ", initial length: " + initial.length);
+      if (filtered.length < initial.length) {
+        for (var i = 0;i < initial.length;i++) {
+          if (initial[i].startTime == last.endTime) {
+            value = initial[i].value;
+            break;
+          }
+        }
+      }
+      var newEntry = {startTime:last.endTime, endTime:last.endTime, value:value};
+      filtered.push(newEntry);
+    }
+  };
+  historian.LevelLine.Data.prototype.processData_ = function(initialLoad) {
+    if (this.enableSampling_) {
+      var process = this.context_.msPerPixel() > historian.time.MSECS_IN_SEC;
+      if (process && !this.processed_) {
+        this.processedData_ = this.initialData_.map(historian.data.sampleData);
+        this.processed_ = true;
+      }
+      if (!process && this.processed_) {
+        this.processedData_ = this.initialData_;
+        this.processed_ = false;
+      }
+    }
+  };
+  historian.LevelLine.prototype.renderLevelLine_ = function() {
+    this.context_.svgLevel.selectAll("." + LINE_CLASS_).remove();
+    var displayedData = this.displayedLevelData_.getDisplayedData();
+    for (var i = 0;i < displayedData.length;i++) {
+      if (historian.metrics.isDiscontinuousLevelGroup(this.config_.name) || this.config_.isRateOfChange) {
+        this.renderDiscontinuous_(displayedData[i], i);
+      } else {
+        this.renderLine_(displayedData[i], i);
+      }
+    }
+  };
+  historian.LevelLine.prototype.renderLine_ = function(data, idx, opt_opacity) {
+    var classes = [LINE_CLASS_, this.config_.id];
+    this.context_.svgLevel.append("svg:path").attr("d", this.levelLine_(data)).attr("class", classes.join(" ")).attr("style", "stroke: " + historian.color.getLineColor(idx)).style("opacity", opt_opacity != null ? opt_opacity : this.config_.opacity);
+  };
+  historian.LevelLine.prototype.renderDiscontinuous_ = function(data, idx) {
+    data.forEach(function(d, i) {
+      var points = [{startTime:d.startTime, endTime:d.endTime, value:d.value}, {startTime:d.endTime, endTime:d.endTime, value:d.value}];
+      var opacity = this.config_.opacity;
+      var fadedOpacity = Math.min(0.2, this.config_.opacity);
+      if (historian.metrics.isScreenOffDischargeMetric(this.config_.name) && (this.overflowMs_ && d.endTime > this.overflowMs_ || !d.duringScreenOff)) {
+        opacity = fadedOpacity;
+      }
+      this.renderLine_(points, idx, opacity);
+      if (i < data.length - 1) {
+        var next = data[i + 1];
+        var classes = [LINE_CLASS_, LINE_CLASS_CONNECTOR_, this.config_.id];
+        this.context_.svgLevel.append("line").attr("class", classes.join(" ")).attr("x1", this.context_.xScale(next.startTime)).attr("x2", this.context_.xScale(next.startTime)).attr("y1", this.context_.yScale((d.value))).attr("y2", this.context_.yScale((next.value))).attr("style", "stroke: " + historian.color.getLineColor(idx)).style("opacity", fadedOpacity);
+      }
+    }, this);
+  };
+  historian.LevelLine.prototype.renderEventMarkers_ = function() {
+    this.context_.svgLevelEventMarkers.selectAll("*").remove();
+    if (!this.showReportTaken_ && !this.overflowMs_) {
+      return;
+    }
+    var renderVerticalMarker = function(unixMs, label, opt_lineClass) {
+      var domain = this.context_.xScale.domain();
+      if (unixMs < domain[0] || unixMs > domain[1]) {
+        return;
+      }
+      this.context_.svgLevelEventMarkers.append("line").attr("class", "level-event-marker-line" + (opt_lineClass ? " " + opt_lineClass : "")).attr("x1", this.context_.xScale(unixMs)).attr("x2", this.context_.xScale(unixMs)).attr("y1", 0).attr("y2", this.context_.svgSize[1]);
+      this.context_.svgLevelEventMarkers.append("text").attr("class", "level-event-marker-label").attr("x", this.context_.xScale(unixMs) - 5).attr("y", this.context_.svgSize[1] - 34).text(label);
+    }.bind(this);
+    if (this.overflowMs_) {
+      renderVerticalMarker(this.overflowMs_, "Battery history overflowed", "overflow");
+    }
+    if (!this.showReportTaken_) {
+      return;
+    }
+    var logcatMisc = this.allLevelData_.getGroupData(historian.metrics.Csv.LOGCAT_MISC);
+    if (!logcatMisc) {
+      return;
+    }
+    var idx = goog.array.findIndex(logcatMisc.series, function(series) {
+      return series.source == historian.historianV2Logs.Sources.SYSTEM_LOG;
+    });
+    if (idx == -1) {
+      return;
+    }
+    logcatMisc.series[idx].values.forEach(function(entry) {
+      renderVerticalMarker(entry.startTime, "Report collection triggered");
+    }, this);
+  };
+  historian.LevelLine.prototype.renderTimePoint_ = function(x) {
+    this.hideTimePoint_();
+    this.context_.svg.append("line").attr("class", "time-point").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", this.context_.svgSize[1]);
+  };
+  historian.LevelLine.prototype.hideTimePoint_ = function() {
+    this.context_.svg.select(".time-point").remove();
+  };
+  historian.LevelLine.prototype.renderLegend_ = function() {
+    var context = this.context_;
+    context.svg.selectAll("." + historian.LevelLine.LEGEND_CLASS_).remove();
+    if (!this.config_.name || !context.svg.node()) {
+      return;
+    }
+    var s = context.svg.node().getBoundingClientRect();
+    var maxHeight = context.svgSize[historian.constants.HEIGHT];
+    var maxWidth = context.svgSize[historian.constants.WIDTH] - (historian.Context.MARGINS.LEFT + context.visSize[historian.constants.WIDTH]) - historian.LevelLine.LEGEND_X_ADDITIONAL_OFFSET;
+    var curHeight = 0;
+    var curWidth = 0;
+    var container = context.svg.append("g").attr("class", historian.LevelLine.LEGEND_CLASS_).style("visibility", "hidden");
+    var makeLabel = function(text, opt_idx) {
+      if (curWidth >= maxWidth) {
+        console.log("Too many legends, not enough space. Oh, what is a function to do?");
+        return;
+      }
+      var legend = container.append("g");
+      var startX = context.svgSize[0] - historian.Context.MARGINS.RIGHT + historian.LevelLine.LEGEND_X_OFFSET - curWidth;
+      var startY = historian.Context.MARGINS.TOP + curHeight;
+      legend.append("rect").attr("class", "child").attr("fill", historian.color.getLineColor(opt_idx || 0)).attr("x", startX).attr("y", startY).attr("width", historian.LevelLine.LEGEND_SIZE_PX_).attr("height", historian.LevelLine.LEGEND_SIZE_PX_);
+      var textCoordY = startY + historian.LevelLine.LEGEND_SIZE_PX_ * 2;
+      legend.append("text").attr("class", "legend-text").attr("x", startX).attr("y", textCoordY).attr("transform", "rotate(90 " + startX + "," + textCoordY + ")").text(text);
+      var legendSize = legend.node().getBoundingClientRect();
+      if (legendSize.height >= maxHeight) {
+        curWidth += historian.LevelLine.LEGEND_X_ADDITIONAL_OFFSET;
+        if (curHeight != 0) {
+          curHeight = 0;
+          legend.remove();
+          makeLabel(text, opt_idx);
+        }
+        return;
+      }
+      curHeight = startY + legendSize.height + historian.LevelLine.LEGEND_Y_PADDING;
+      if (curHeight > maxHeight) {
+        curHeight = 0;
+        curWidth += historian.LevelLine.LEGEND_X_ADDITIONAL_OFFSET;
+        legend.remove();
+        if (curWidth >= maxWidth) {
+          console.log("Too many legends, not enough space. ERROR! ERROR! Shutting down.");
+          return;
+        }
+        makeLabel(text, opt_idx);
+      }
+    };
+    if (this.config_.legendTexts) {
+      var textIdx = {};
+      var legendTexts = this.config_.legendTexts.slice();
+      for (var i = 0;i < legendTexts.length;i++) {
+        textIdx[legendTexts[i]] = i;
+      }
+      legendTexts.sort(function(a, b) {
+        return a.length - b.length;
+      });
+      legendTexts.forEach(function(t) {
+        makeLabel(t, textIdx[t]);
+      });
+    } else {
+      makeLabel(this.config_.legendText);
+    }
+    if (curWidth == 0) {
+      var containerSize = container.node().getBoundingClientRect();
+      var translateY = goog.string.subs("translate(0,%s)", (s.height - containerSize.height) / 2);
+      container.attr("transform", translateY);
+    }
+    container.style("visibility", "visible");
+  };
+  historian.LevelLine.prototype.renderTimeInfo = function() {
+    if (!this.config_.name) {
+      return;
+    }
+    var coords = d3.mouse(this.context_.graph[0]);
+    if (coords[0] < historian.Context.MARGINS.LEFT) {
+      return;
+    }
+    this.renderTimePoint_(coords[0]);
+    var xValue = this.context_.invertPosition(coords[0] - historian.Context.MARGINS.LEFT);
+    var bisector = d3.bisector(function(d) {
+      return d.startTime;
+    }).right;
+    var displayedData = this.displayedLevelData_.getDisplayedData();
+    var insertionIndex = bisector(displayedData[0], xValue) - 1;
+    if (insertionIndex < displayedData[0].length - 1 && xValue >= displayedData[0][0].startTime) {
+      this.timeInfo_.render(insertionIndex, coords, xValue);
+    } else {
+      this.timeInfo_.hide();
+    }
+  };
+  historian.LevelLine.prototype.hideTimeInfo = function() {
+    this.timeInfo_.hide();
+    this.hideTimePoint_();
+  };
+  historian.LevelLine.prototype.renderLevelSummaries = function() {
+    var data = this.levelSummaryData_;
+    var startTimeIndex = data.dimensionToIndex[historian.levelSummary.Dimensions.START_TIME];
+    var endTimeIndex = data.dimensionToIndex[historian.levelSummary.Dimensions.END_TIME];
+    var initialBatteryIndex = data.dimensionToIndex[historian.levelSummary.Dimensions.INITIAL_BATTERY_LEVEL];
+    var finalBatteryIndex = data.dimensionToIndex[historian.levelSummary.Dimensions.FINAL_BATTERY_LEVEL];
+    var levelDrops = [];
+    for (var i = 0;i < data.values.length;i++) {
+      var classes = "";
+      if (classes) {
+        var startTime = data.values[i][startTimeIndex];
+        var endTime = data.values[i][endTimeIndex];
+        var initialBattery = data.values[i][initialBatteryIndex];
+        var finalBattery = data.values[i][finalBatteryIndex];
+        levelDrops.push({startTime:startTime, x1:this.context_.xScale(startTime), x2:this.context_.xScale(endTime), y1:this.context_.yScale(initialBattery), y2:this.context_.yScale(finalBattery)});
+      }
+    }
+    var boxHeight = this.context_.visSize[historian.constants.HEIGHT];
+    var boxes = this.context_.svgLevelBoxes.selectAll("rect").data(levelDrops, function(levelDrop) {
+      return levelDrop.startTime;
+    });
+    boxes.enter().append("rect").attr("class", "level-summary");
+    boxes.style("fill", function(d) {
+      return d.color;
+    }).attr("x", function(d) {
+      return d.x1;
+    }).attr("width", function(d) {
+      return d.x2 - d.x1;
+    }).attr("height", boxHeight);
+    boxes.exit().remove();
+  };
+  historian.LevelLine.TimeInfo_ = function(context, levelData, config, levelSummaryData, opt_levelSummaries) {
+    this.context_ = context;
+    this.levelData_ = levelData;
+    this.levelStart_ = null;
+    this.levelStarts_ = null;
+    this.levelEnd_ = null;
+    this.levelEnds_ = null;
+    this.config_ = config;
+    this.levelSummaryData_ = levelSummaryData;
+    this.levelDetailSummary_ = opt_levelSummaries;
+    this.lines_ = [];
+  };
+  historian.LevelLine.TimeInfo_.prototype.addLine_ = function(line) {
+    this.lines_.push(line);
+  };
+  historian.LevelLine.TimeInfo_.prototype.formatExtraSummary_ = function(start, end) {
+    if (!this.levelDetailSummary_) {
+      return;
+    }
+    for (var group in this.levelDetailSummary_) {
+      var displayed = historian.utils.inTimeRangeMulti(start, end, this.levelDetailSummary_[group]);
+      if (displayed.length == 0) {
+        continue;
+      }
+      this.addLine_("<br><b>" + group + ":</b>");
+      displayed.forEach(function(d) {
+        var value = d.value;
+        switch(group) {
+          case historian.metrics.Csv.LOW_POWER_STATE:
+            this.addLine_(goog.string.subs("%s: %s times, %s total", value.name, value.count, value.time));
+            break;
+          case historian.metrics.Csv.APP_CPU_USAGE:
+            this.addLine_(goog.string.subs("%s: %s user time, %s system time", value.name, value.userTime, value.systemTime));
+            break;
+          default:
+            this.addLine_(JSON.stringify(value));
+        }
+      }, this);
+    }
+  };
+  historian.LevelLine.TimeInfo_.prototype.render = function(i, coords, time) {
+    var loc = this.context_.location;
+    this.lines_ = [];
+    var timeText = "Current time: " + historian.time.getTime(time, loc);
+    this.addLine_(timeText);
+    var displayedData = this.levelData_.getDisplayedData();
+    this.levelStarts_ = [];
+    this.levelEnds_ = [];
+    this.levelStart_ = displayedData[0][i];
+    this.levelEnd_ = displayedData[0][i + 1];
+    var config = this.config_;
+    var getText = function(j, startValue, endValue) {
+      if (config.customDesc) {
+        return config.customDesc(j, startValue, endValue);
+      } else {
+        if (config.isRateOfChange || historian.metrics.isDiscontinuousLevelGroup(config.name)) {
+          var value = config.isRateOfChange ? startValue.toFixed(2) : historian.color.valueFormatter(config.name, startValue).value;
+          return goog.string.subs("%s: %s", config.levelDisplayText, value);
+        } else {
+          var out = goog.string.subs("%s: between %s and %s", config.levelDisplayText, historian.color.valueFormatter(config.name, startValue).value, historian.color.valueFormatter(config.name, endValue).value);
+          if (config.formatLevel) {
+            out += goog.string.subs(" (%s and %s mAh)", config.formatLevel(goog.asserts.assertNumber(startValue)), config.formatLevel(goog.asserts.assertNumber(endValue)));
+          }
+          return out;
+        }
+      }
+    };
+    for (var j = 0;j < displayedData.length;j++) {
+      var dd = displayedData[j];
+      if (dd.length <= i + 1) {
+        continue;
+      }
+      this.levelStarts_.push(dd[i]);
+      this.levelEnds_.push(dd[i + 1]);
+      this.addLine_(getText(j, dd[i].value, dd[i + 1].value));
+    }
+    var duration = historian.time.formatDuration(this.levelEnd_.startTime - this.levelStart_.startTime);
+    var durationText = "Duration: " + duration + ", from " + historian.time.getTime(this.levelStart_.startTime, loc) + " to " + historian.time.getTime(this.levelEnd_.startTime, loc);
+    if (this.config_.formatDischarge) {
+      var dischargeText = historian.LevelLine.calculateDischarge_(this.levelStart_, this.levelEnd_, this.config_);
+      this.addLine_(dischargeText);
+    }
+    this.addLine_(durationText);
+    if (this.config_.showExtraSummary) {
+      this.formatExtraSummary_(this.levelStart_.startTime, this.levelEnd_.startTime);
+    }
+    this.renderTimeInfo_(coords[0], coords[1]);
+    this.renderHoveredSegment_();
+    this.show();
+  };
+  historian.LevelLine.TimeInfo_.prototype.renderTimeInfo_ = function(x, y) {
+    var container = this.context_.graph;
+    container.find("." + historian.LevelLine.TIME_INFO_CLASS_).remove();
+    var info = $("<div></div>").addClass(historian.LevelLine.TIME_INFO_CLASS_).css({left:x, top:0});
+    this.lines_.forEach(function(line, index) {
+      $("<div></div>").html(line).appendTo(info);
+    });
+    info.appendTo(container);
+    if (x + info.outerWidth() > container.width()) {
+      info.css("left", x - info.outerWidth());
+    }
+    if (y <= info.outerHeight()) {
+      info.css("top", container.height() - info.outerHeight());
+    }
+  };
+  historian.LevelLine.TimeInfo_.prototype.renderHoveredSegment_ = function() {
+    this.context_.svgLevel.selectAll("." + historian.LevelLine.LINE_HIGHLIGHTER_CLASS_).remove();
+    if (this.levelStarts_ != null && this.levelEnds_ != null) {
+      var length = this.levelStarts_.length;
+      goog.asserts.assert(length == this.levelEnds_.length);
+      for (var i = 0;i < length;i++) {
+        var lStart = this.levelStarts_[i];
+        var lEnd = this.levelEnds_[i];
+        var xStart = this.context_.xScale(lStart.startTime);
+        var xEnd = this.context_.xScale(lEnd.startTime);
+        var yStart = this.context_.yScale((lStart.value));
+        var yEnd = this.config_.isRateOfChange || historian.metrics.isDiscontinuousLevelGroup(this.config_.name) ? yStart : this.context_.yScale((lEnd.value));
+        var color = "red";
+        var lineColor = historian.color.getLineColor(i);
+        if (color == lineColor) {
+          color = historian.color.getLineColor(i + 1);
+        }
+        this.context_.svgLevel.append("line").attr("class", historian.LevelLine.LINE_HIGHLIGHTER_CLASS_).attr("style", "stroke: " + color).attr("x1", xStart).attr("y1", yStart).attr("x2", xEnd).attr("y2", yEnd);
+      }
+    }
+  };
+  historian.LevelLine.TimeInfo_.prototype.show = function() {
+    this.context_.graph.find("." + historian.LevelLine.TIME_INFO_CLASS_).show();
+    this.context_.graph.find("." + historian.LevelLine.LINE_HIGHLIGHTER_CLASS_).show();
+  };
+  historian.LevelLine.TimeInfo_.prototype.hide = function() {
+    this.context_.graph.find("." + historian.LevelLine.TIME_INFO_CLASS_).hide();
+    this.context_.graph.find("." + historian.LevelLine.LINE_HIGHLIGHTER_CLASS_).hide();
+  };
+  historian.LevelLine.calculateDischarge_ = function(d1, d2, config) {
+    var levelDifference = d2.value - d1.value;
+    var timeDiff = d2.startTime - d1.startTime;
+    var rate = historian.time.MSECS_IN_HOUR / timeDiff * levelDifference;
+    return config.formatDischarge(rate);
+  };
+});
+goog.provide("historian.SeriesLevel");
+goog.require("historian.Tooltip");
+goog.require("historian.levelSummary.Dimensions");
+goog.require("historian.metrics");
+goog.require("historian.time");
+historian.SeriesLevel = function(container, context, barData, levelSummaryData, state) {
+  this.context_ = context;
+  this.barData_ = barData;
+  this.groupsToRender_ = this.barData_.getData();
+  this.levelSummaryData_ = levelSummaryData;
+  this.state_ = state;
+  this.hovered = null;
+  this.tooltip_ = null;
+  this.show_ = true;
+  this.barData_.registerListener(this.onSeriesChange.bind(this));
+  var wasShown = this.show_;
+  var levelSummaryElem = container.find(".show-level-summary");
+  levelSummaryElem.on("click", function(event) {
+    if (event.hasOwnProperty("originalEvent")) {
+      this.show_ = !this.show_;
+      wasShown = this.show_;
+    } else {
+      event.stopPropagation();
+    }
+    levelSummaryElem.find(".settings-checkbox").css("opacity", this.show_ ? 1 : 0);
+    event.preventDefault();
+    this.onSeriesChange();
+  }.bind(this));
+  container.find(".show-bars").change(function(event) {
+    this.show_ = $(event.target).is(":checked") ? wasShown : false;
+    levelSummaryElem.click();
+  }.bind(this));
+};
+historian.SeriesLevel.prototype.onSeriesChange = function() {
+  this.groupsToRender_ = this.barData_.getData();
+  this.context_.svgSeriesLevel.selectAll("g.series-level").remove();
+  this.render();
+};
+historian.SeriesLevel.prototype.render = function() {
+  this.renderSeriesLevel_();
+};
+historian.SeriesLevel.prototype.update = function() {
+  this.renderSeriesLevel_();
+};
+historian.SeriesLevel.prototype.renderSeriesLevel_ = function() {
+  if (!this.show_) {
+    return;
+  }
+  var seriesGroups = this.context_.svgSeriesLevel.selectAll("g.series-level").data(this.groupsToRender_, function(series) {
+    return series.name;
+  });
+  seriesGroups.enter().append("g").attr("class", "series-level").attr("id", function(series) {
+    return "series" + series.index;
+  }).attr("name", function(series) {
+    return series.name;
+  });
+  seriesGroups.attr("transform", function(series) {
+    return "translate(0," + this.context_.rowScale(series.index + 1) + ")";
+  }.bind(this));
+  seriesGroups.exit().remove();
+  var startTimeIndex = this.levelSummaryData_.dimensionToIndex[historian.levelSummary.Dimensions.START_TIME];
+  var endTimeIndex = this.levelSummaryData_.dimensionToIndex[historian.levelSummary.Dimensions.END_TIME];
+  var seriesHeight = this.context_.rowScale(0) - this.context_.rowScale(1);
+  var values = this.levelSummaryData_.values;
+  this.groupsToRender_.forEach(function(series) {
+    var g = this.context_.svgSeriesLevel.select("#series" + series.index);
+    var seriesKey = historian.metrics.getSeriesKey(series.name);
+    var dimName = historian.metrics.levelSummaryCsv[seriesKey];
+    if (dimName == undefined) {
+      return;
+    }
+    var countIndex = this.levelSummaryData_.dimensionToIndex[dimName + ".num"];
+    var nonZeroCount = values.filter(function(valueRow) {
+      return valueRow[countIndex] > 0;
+    });
+    var rects = g.selectAll("rect").data(nonZeroCount);
+    rects.enter().append("rect").on("mouseover", function(valueRow) {
+      this.hovered = {name:series.name, startTime:valueRow[startTimeIndex]};
+    }.bind(this)).on("mouseout", function() {
+      this.hovered = null;
+    }.bind(this));
+    rects.attr("x", function(valueRow) {
+      var startTime = valueRow[startTimeIndex];
+      return this.context_.xScale(startTime);
+    }.bind(this)).attr("width", function(valueRow) {
+      var startTime = valueRow[startTimeIndex];
+      var endTime = valueRow[endTimeIndex];
+      return this.context_.xScale(endTime) - this.context_.xScale(startTime);
+    }.bind(this)).attr("height", seriesHeight);
+    rects.exit().remove();
+  }, this);
+};
+historian.SeriesLevel.prototype.showSummary = function() {
+  this.hideSummary();
+  if (!this.hovered) {
+    return;
+  }
+  var name = this.hovered.name;
+  var startTime = this.hovered.startTime;
+  var seriesKey = historian.metrics.getSeriesKey(name);
+  var dimName = historian.metrics.levelSummaryCsv[seriesKey];
+  var startTimeIndex = this.levelSummaryData_.dimensionToIndex[historian.levelSummary.Dimensions.START_TIME];
+  var bisect = d3.bisector(function(d) {
+    return d[startTimeIndex];
+  }).left;
+  var lines = [];
+  var index = bisect(this.levelSummaryData_.values, startTime);
+  if (index == this.levelSummaryData_.values.length || this.levelSummaryData_.values[index][startTimeIndex] != startTime) {
+    lines.push("No series-level summary available");
+  } else {
+    var values = this.levelSummaryData_.values[index];
+    var valuesNormalized = this.levelSummaryData_.valuesNormalized[index];
+    var dimIndexDur = this.levelSummaryData_.dimensionToIndex[dimName + ".dur"];
+    var dimIndexNum = this.levelSummaryData_.dimensionToIndex[dimName + ".num"];
+    var duration = values[dimIndexDur];
+    var count = values[dimIndexNum];
+    var durationNormalized = valuesNormalized[dimIndexDur];
+    var countNormalized = valuesNormalized[dimIndexNum];
+    lines.push("<b>Duration: </b>" + historian.time.formatDuration(duration));
+    lines.push("<b>Count: </b>" + count);
+    lines.push("<b>Duration / Hr: </b>" + historian.time.formatDuration(durationNormalized));
+    lines.push("<b>Count / Hr: </b>" + countNormalized.toFixed(2));
+  }
+  this.hideSummary();
+  this.tooltip_ = new historian.Tooltip(lines, this.state_);
+};
+historian.SeriesLevel.prototype.hideSummary = function() {
+  if (this.tooltip_) {
+    this.tooltip_.hide();
+  }
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.power.Event");
+  var utils = goog.require("historian.utils");
+  exports = goog.defineClass(null, {constructor:function(runningEvent) {
+    this.runningEvent_ = runningEvent;
+    this.powerMonitorEvents_ = [];
+  }, getRunningStartTime:function() {
+    return this.runningEvent_.startTime;
+  }, getPowerMonitorEvents:function() {
+    return this.powerMonitorEvents_;
+  }, addPowerMonitorEvent:function(event) {
+    this.powerMonitorEvents_.push(event);
+  }, getPowerDuration:function() {
+    var count = this.powerMonitorEvents_.length;
+    return count == 0 ? 0 : this.powerMonitorEvents_[count - 1].endTime - this.powerMonitorEvents_[0].startTime;
+  }, getAverageCurrent:function() {
+    return this.powerMonitorEvents_.length == 0 ? 0 : this.powerMonitorEvents_.reduce(function(total, event) {
+      return total + event.value;
+    }, 0) / this.powerMonitorEvents_.length;
+  }, getPower:function(lastEndTimeMs) {
+    if (this.powerMonitorEvents_.length == 0) {
+      return 0;
+    }
+    var events = this.powerMonitorEvents_;
+    if (lastEndTimeMs == this.powerMonitorEvents_[0].endTime) {
+      events = this.powerMonitorEvents_.slice(1);
+    }
+    return utils.calculateTotalCharge(events);
+  }, getTimeRange:function() {
+    var numEvents = this.powerMonitorEvents_.length;
+    if (numEvents == 0) {
+      return null;
+    }
+    return {start:this.powerMonitorEvents_[0].startTime, end:this.powerMonitorEvents_[numEvents - 1].endTime};
+  }});
+  return exports;
+});
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.power.Estimator");
+  goog.module.declareLegacyNamespace();
+  var Event = goog.require("historian.power.Event");
+  var array = goog.require("goog.array");
+  var asserts = goog.require("goog.asserts");
+  var tables = goog.require("historian.tables");
+  var time = goog.require("historian.time");
+  var utils = goog.require("historian.utils");
+  var MAX_STANDBY_CURRENT = 50;
+  var getFirstNonAbort = function(wakeupReasons) {
+    var element = wakeupReasons.find(function(element) {
+      return !element.value.startsWith("Abort");
+    });
+    return element ? asserts.assertString(element.value) : "No non abort events found";
+  };
+  var hasIntersection = function(e1, e2) {
+    return Math.max(e1.startTime, e2.startTime) < Math.min(e1.endTime, e2.endTime);
+  };
+  var avgCurrent = function(mah, ms) {
+    var avg = ms == 0 ? 0 : mah * time.MSECS_IN_HOUR / ms;
+    return avg.toFixed(3) + " mA";
+  };
+  var Estimator = goog.defineClass(null, {constructor:function(runningEvents, powerMonitorEvents, container) {
+    this.runningEvents_ = powerMonitorEvents.length == 0 ? [] : utils.inTimeRange(powerMonitorEvents[0].startTime, powerMonitorEvents[powerMonitorEvents.length - 1].endTime, runningEvents);
+    this.powerMonitorEvents_ = powerMonitorEvents;
+    this.wakeupReasonToEventsMap_ = {};
+    this.matchPowerMonitorEvents_();
+    if (container) {
+      this.renderStats_(container);
+    }
+  }, getWakeupReasons:function() {
+    var wakeupReasons = Object.keys(this.wakeupReasonToEventsMap_);
+    return wakeupReasons.map(function(wakeupReason) {
+      return {name:wakeupReason, power:this.getWakeupPower_(wakeupReason)};
+    }, this).sort(function(a, b) {
+      return b.power - a.power || a.name.localeCompare(b.name);
+    });
+  }, getRunningPowerEvent:function(runningEvent) {
+    if (!runningEvent.services) {
+      return null;
+    }
+    var wakeupReason = getFirstNonAbort(runningEvent.services);
+    var events = this.getEvents(wakeupReason);
+    var i = array.binarySearch(events, runningEvent.startTime, function(a, b) {
+      return a - b.getRunningStartTime();
+    });
+    return i >= 0 ? events[i] : null;
+  }, getEvents:function(wakeupReason) {
+    return this.wakeupReasonToEventsMap_[wakeupReason] || [];
+  }, getWakeupPower_:function(wakeupReason) {
+    return this.getEventsPower(this.getEvents(wakeupReason));
+  }, getEventsPower:function(events) {
+    return events.reduce(function(total, powerEvent, i) {
+      var prevTimeRange = i == 0 ? null : events[i - 1].getTimeRange();
+      var prevEndTime = prevTimeRange ? prevTimeRange.end : null;
+      return total + powerEvent.getPower(prevEndTime);
+    }, 0);
+  }, matchPowerMonitorEvents_:function() {
+    if (this.powerMonitorEvents_.length == 0) {
+      return;
+    }
+    var powerMonitorIdx = 0;
+    this.runningEvents_.forEach(function(running, runningIdx) {
+      var entry = new Event(running);
+      var wakeupReason = getFirstNonAbort(running.services);
+      var powerEvents = this.wakeupReasonToEventsMap_[wakeupReason] = this.wakeupReasonToEventsMap_[wakeupReason] || [];
+      powerEvents.push(entry);
+      var intersects = false;
+      var risingStartIdx = powerMonitorIdx;
+      while (powerMonitorIdx < this.powerMonitorEvents_.length) {
+        if (powerMonitorIdx > 0) {
+          var curValue = this.powerMonitorEvents_[powerMonitorIdx].value;
+          var prevValue = this.powerMonitorEvents_[powerMonitorIdx - 1].value;
+          if (curValue < MAX_STANDBY_CURRENT && curValue < prevValue) {
+            risingStartIdx = powerMonitorIdx;
+          }
+        }
+        intersects = hasIntersection(running, this.powerMonitorEvents_[powerMonitorIdx]);
+        if (intersects || this.powerMonitorEvents_[powerMonitorIdx].startTime > running.endTime) {
+          break;
+        }
+        powerMonitorIdx++;
+      }
+      if (!intersects) {
+        return;
+      }
+      while (risingStartIdx < powerMonitorIdx) {
+        entry.addPowerMonitorEvent(this.powerMonitorEvents_[risingStartIdx]);
+        risingStartIdx++;
+      }
+      do {
+        entry.addPowerMonitorEvent(this.powerMonitorEvents_[powerMonitorIdx]);
+        powerMonitorIdx++;
+      } while (powerMonitorIdx < this.powerMonitorEvents_.length && hasIntersection(running, this.powerMonitorEvents_[powerMonitorIdx]));
+      var nextRunning = runningIdx + 1 < this.runningEvents_.length ? this.runningEvents_[runningIdx + 1] : null;
+      while (powerMonitorIdx < this.powerMonitorEvents_.length && this.powerMonitorEvents_[powerMonitorIdx].value > MAX_STANDBY_CURRENT) {
+        var curPowerMonitor = this.powerMonitorEvents_[powerMonitorIdx];
+        if (nextRunning && hasIntersection(nextRunning, curPowerMonitor)) {
+          break;
+        }
+        entry.addPowerMonitorEvent(curPowerMonitor);
+        powerMonitorIdx++;
+      }
+      while (powerMonitorIdx < this.powerMonitorEvents_.length && this.powerMonitorEvents_[powerMonitorIdx].value < this.powerMonitorEvents_[powerMonitorIdx - 1].value) {
+        var curPowerMonitor = this.powerMonitorEvents_[powerMonitorIdx];
+        if (nextRunning && hasIntersection(nextRunning, curPowerMonitor)) {
+          break;
+        }
+        entry.addPowerMonitorEvent(curPowerMonitor);
+        powerMonitorIdx++;
+      }
+      powerMonitorIdx--;
+    }, this);
+  }, calculateWakeupStats:function(wakeupReason, accessor) {
+    var vals = this.getEvents(wakeupReason).map(accessor).sort(function(a, b) {
+      return a - b;
+    });
+    var total = vals.reduce(function(curTotal, b) {
+      return curTotal + b;
+    }, 0);
+    var nonEmptyVals = vals.length ? vals : [0];
+    return {wakeup:wakeupReason, avg:total / nonEmptyVals.length, median:nonEmptyVals[Math.floor(nonEmptyVals.length / 2)], min:nonEmptyVals[0], max:nonEmptyVals[nonEmptyVals.length - 1], total:total};
+  }, generateWakeupTables:function() {
+    var tableGenerators = [{accessor:function(event) {
+      return event.getPowerDuration();
+    }, formatter:function(number) {
+      return time.formatDuration(number);
+    }, key:Estimator.TableMetric.DURATION}, {accessor:function(event) {
+      return event.getAverageCurrent();
+    }, formatter:function(number) {
+      return number.toFixed(3);
+    }, key:Estimator.TableMetric.AVERAGE_CURRENT}, {accessor:function(event) {
+      return event.getPower();
+    }, formatter:function(number) {
+      return number.toFixed(3);
+    }, key:Estimator.TableMetric.ENERGY}];
+    var tables = {};
+    var wakeupReasons = Object.keys(this.wakeupReasonToEventsMap_);
+    tableGenerators.forEach(function(generator) {
+      var tableStats = wakeupReasons.map(function(wakeupReason) {
+        return this.calculateWakeupStats(wakeupReason, generator.accessor);
+      }, this);
+      var sorted = tableStats.sort(function(a, b) {
+        return b.avg - a.avg;
+      });
+      tables[generator.key] = sorted.map(function(stat) {
+        var row = [stat.wakeup, generator.formatter(stat.avg), generator.formatter(stat.median), generator.formatter(stat.min), generator.formatter(stat.max)];
+        if (generator.key != Estimator.TableMetric.AVERAGE_CURRENT) {
+          row.push(generator.formatter(stat.total));
+        }
+        return row;
+      });
+    }, this);
+    return tables;
+  }, generateSummaryStats:function() {
+    var wakeupEnergy = 0;
+    var wakeupTime = 0;
+    for (var wakeupReason in this.wakeupReasonToEventsMap_) {
+      wakeupEnergy += this.getWakeupPower_(wakeupReason);
+      wakeupTime += this.getEvents(wakeupReason).reduce(function(total, event) {
+        return total + event.getPowerDuration();
+      }, 0);
+    }
+    var totalEnergy = utils.calculateTotalCharge(this.powerMonitorEvents_);
+    var totalTime = this.powerMonitorEvents_.length == 0 ? 0 : this.powerMonitorEvents_[this.powerMonitorEvents_.length - 1].endTime - this.powerMonitorEvents_[0].startTime;
+    var suspendTime = totalTime - wakeupTime;
+    var suspendEnergy = totalEnergy - wakeupEnergy;
+    var stats = {suspendTime:time.formatDuration(suspendTime), wakeupTime:time.formatDuration(wakeupTime), suspendEnergy:suspendEnergy.toFixed(3) + " mAh", wakeupEnergy:wakeupEnergy.toFixed(3) + " mAh", avgWakeupCurrent:avgCurrent(wakeupEnergy, wakeupTime), avgSuspendCurrent:avgCurrent(suspendEnergy, suspendTime)};
+    return stats;
+  }, renderStats_:function(container) {
+    var summaryDiv = container.find("#power-summary-stats");
+    var stats = this.generateSummaryStats();
+    var summaryHeadRow = ["Metric", "Wakeup", "Suspend"];
+    var summaryRows = [["Time", stats.wakeupTime, stats.suspendTime], ["Energy", stats.wakeupEnergy, stats.suspendEnergy], ["Average current", stats.avgWakeupCurrent, stats.avgSuspendCurrent]];
+    var summaryTable = tables.createTable(summaryHeadRow, summaryRows);
+    summaryDiv.append(summaryTable);
+    tables.activateDataTable(summaryTable);
+    tables.activateTableCopy(summaryTable);
+    var tableDiv = container.find("#power-stats-tables");
+    var wakeupTables = this.generateWakeupTables();
+    for (var name in wakeupTables) {
+      $("<div></div>").attr("class", "summary-title-inline").appendTo(tableDiv).append($("<span></span>")).html(name);
+      var headRow = ["Wakeup reason", "Avg", "Median", "Min", "Max"];
+      if (name != Estimator.TableMetric.AVERAGE_CURRENT) {
+        headRow.push("Total");
+      }
+      var table = tables.createTable(headRow, wakeupTables[name]);
+      tableDiv.append(table);
+      tables.activateDataTable(table);
+      tables.activateTableCopy(table);
+    }
+  }});
+  Estimator.WakeupPowerStat;
+  Estimator.TableMetric = {DURATION:"Duration", AVERAGE_CURRENT:"Current (mA)", ENERGY:"Energy (mAh)"};
+  Estimator.WakeupStatsTable;
+  Estimator.FormattedSummaryStats;
+  exports = Estimator;
+  return exports;
+});
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.power.Overlay");
+  goog.module.declareLegacyNamespace();
+  var Csv = goog.require("historian.metrics.Csv");
+  var data = goog.require("historian.data");
+  var time = goog.require("historian.time");
+  var OVERLAY_CLASS = "powermonitor-overlay";
+  var DROPDOWN_ID = "#power-selector";
+  var DROPDOWN_CONTAINER_ID = "#power-selector-container";
+  exports = goog.defineClass(null, {constructor:function(context, levelData, powerEstimator, container) {
+    this.context_ = context;
+    this.levelData_ = levelData;
+    this.powerEstimator_ = powerEstimator;
+    this.levelLine_ = d3.line().x(function(d) {
+      return context.xScale(d.startTime);
+    }).y(function(d) {
+      return context.yScale(d.value);
+    }).curve(d3.curveLinear);
+    this.container_ = container;
+    this.renderSelector_();
+    this.levelData_.registerListener(this.render.bind(this));
+  }, renderSelector_:function() {
+    var dropdown = this.container_.find(DROPDOWN_ID);
+    dropdown.append($("<option></option>"));
+    this.powerEstimator_.getWakeupReasons().forEach(function(wakeupReason) {
+      dropdown.append($("<option></option>").val(wakeupReason.name).html(wakeupReason.power.toFixed(2) + "mAh: " + wakeupReason.name));
+    });
+    dropdown.select2({placeholder:"Select a wakeup reason", allowClear:true, width:"resolve"}).on("change", this.render.bind(this));
+  }, render:function() {
+    this.clear_();
+    var powerMonitorDisplayed = this.levelData_.getConfig().name == Csv.POWER_MONITOR;
+    this.showSelector_(powerMonitorDisplayed);
+    var selected = this.getSelected_();
+    if (!selected || !powerMonitorDisplayed) {
+      return;
+    }
+    var msPerPixel = this.context_.msPerPixel();
+    this.powerEstimator_.getEvents(selected).forEach(function(event) {
+      var powerMonitorEvents = event.getPowerMonitorEvents();
+      if (msPerPixel > time.MSECS_IN_SEC) {
+        powerMonitorEvents = data.sampleData(powerMonitorEvents);
+      }
+      this.draw_(powerMonitorEvents);
+    }, this);
+  }, clear_:function() {
+    this.container_.find("." + OVERLAY_CLASS).remove();
+  }, draw_:function(events) {
+    this.context_.svgLevel.append("svg:path").attr("d", this.levelLine_(events)).attr("class", OVERLAY_CLASS);
+  }, showSelector_:function(show) {
+    this.container_.find(DROPDOWN_CONTAINER_ID).toggle(show);
+  }, getSelected_:function() {
+    return String(this.container_.find(DROPDOWN_ID + " option:selected").val());
+  }});
+  return exports;
+});
+goog.provide("historian.HistorianV2");
+goog.provide("historian.HistorianV2.Timeline");
+goog.require("historian.BarData");
+goog.require("historian.Bars");
+goog.require("historian.Context");
+goog.require("historian.LevelData");
+goog.require("historian.LevelLine");
+goog.require("historian.SeriesLevel");
+goog.require("historian.color");
+goog.require("historian.historianV2Logs");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.power.Estimator");
+goog.require("historian.power.Overlay");
+goog.require("historian.utils");
+historian.HistorianV2 = function(container, data, levelSummaryData, state, powerStatsContainer, panel, barHidden, barOrder, showReportTaken, defaultXExtent) {
+  this.panel_ = panel;
+  this.container_ = container;
+  this.data_ = data;
+  this.levelSummaryData_ = levelSummaryData;
+  this.summaryData_ = data.nameToSummary;
+  this.state_ = state;
+  this.overflowMs_ = data.overflowMs;
+  historian.color.generateSeriesColors(this.data_.barGroups);
+  var barData = new historian.BarData(this.container_, this.data_.barGroups, barHidden, barOrder, true, this.data_.entries);
+  this.levelData_ = new historian.LevelData(this.data_.nameToLevelGroup, this.data_.defaultLevelMetric, this.data_.configs, this.container_, this.data_.nameToLineGroup);
+  var config = this.levelData_.getConfig();
+  this.context_ = new historian.Context(this.container_, defaultXExtent || {min:0, max:0}, config.yDomain, barData, this.levelData_, this.zoomHandler_.bind(this), this.data_.location, this.panel_);
+  barData.setContext(this.context_);
+  var running = barData.getSeries(historian.metrics.Csv.CPU_RUNNING, historian.historianV2Logs.Sources.BATTERY_HISTORY);
+  var powerMonitor = barData.getSeries(historian.metrics.Csv.POWER_MONITOR, historian.historianV2Logs.Sources.POWER_MONITOR);
+  var powerEstimator = new historian.power.Estimator(running ? running.values : [], powerMonitor ? powerMonitor.values : [], powerStatsContainer);
+  this.bars_ = new historian.Bars(this.context_, barData, this.levelData_, this.data_.timeToDelta, this.state_, powerEstimator, this.container_);
+  this.levelLine_ = new historian.LevelLine(this.context_, this.levelData_, this.levelSummaryData_, showReportTaken, this.overflowMs_, this.summaryData_, this.container_);
+  this.seriesLevel_ = new historian.SeriesLevel(this.container_, this.context_, barData, this.levelSummaryData_, this.state_);
+  this.powerOverlay_ = new historian.power.Overlay(this.context_, this.levelData_, powerEstimator, this.container_);
+  this.displayed_ = true;
+  this.handleResize_();
+  this.handleMouse_();
+  this.handleDataUpdate_();
+  this.handleDomainChange_(this.levelData_, barData, defaultXExtent);
+  this.container_.find(".settings-button").on("click", function() {
+    $(this).find(".settings-overflow").toggleClass("show");
+  });
+  this.levelData_.registerListener(this.onLevelSeriesChange.bind(this, showReportTaken));
+};
+historian.HistorianV2.Timeline;
+historian.HistorianV2.SET_DOMAIN_ = ".set-domain";
+historian.HistorianV2.DomainOptions = {DEFAULT:"Default", FIT_SHOWN_METRICS:"Shown metrics"};
+historian.HistorianV2.prototype.onLevelSeriesChange = function(showReportTaken) {
+  this.levelLine_.clear();
+  this.levelLine_ = new historian.LevelLine(this.context_, this.levelData_, this.levelSummaryData_, showReportTaken, this.overflowMs_, this.summaryData_, this.container_);
+};
+historian.HistorianV2.prototype.setDisplayed = function(displayed) {
+  this.displayed_ = displayed;
+};
+historian.HistorianV2.prototype.handleResize_ = function() {
+  this.panel_.on("historian.resize", this.resize_.bind(this));
+};
+historian.HistorianV2.prototype.handleDataUpdate_ = function() {
+  var updateLevelSummaries = function() {
+    this.levelLine_.renderLevelSummaries();
+  }.bind(this);
+  this.panel_.on("historian.levelSummary.update", updateLevelSummaries).on("historian.levelSummary.metrics", updateLevelSummaries).on("historian.levelSummary.filter", updateLevelSummaries);
+};
+historian.HistorianV2.prototype.handleDomainChange_ = function(levelData, barData, defaultXExtent) {
+  var options = [historian.HistorianV2.DomainOptions.FIT_SHOWN_METRICS];
+  if (defaultXExtent) {
+    options.unshift(historian.HistorianV2.DomainOptions.DEFAULT);
+  }
+  var logs = Object.keys(this.data_.logToExtent).map(function(log) {
+    return {val:log, html:log + " Log"};
+  }).sort(function(a, b) {
+    return a.val - b.val;
+  });
+  options = options.concat(logs);
+  var select = this.container_.find(historian.HistorianV2.SET_DOMAIN_);
+  historian.utils.setupDropdown(select, options);
+  var modifyDomain = function() {
+    var selectedLog = select.find("option:selected").val();
+    var domain = null;
+    switch(selectedLog) {
+      case historian.HistorianV2.DomainOptions.DEFAULT:
+        domain = defaultXExtent;
+        break;
+      case historian.HistorianV2.DomainOptions.FIT_SHOWN_METRICS:
+        var barDomain = barData.getVisibleDomain();
+        var levelDomain = levelData.getVisibleDomain();
+        domain = barDomain || levelDomain;
+        if (barDomain && levelDomain) {
+          domain = {min:Math.min(barDomain.min, levelDomain.min), max:Math.max(barDomain.max, levelDomain.max)};
+        }
+        break;
+      default:
+        domain = this.data_.logToExtent[selectedLog];
+    }
+    this.context_.setDomain(domain || {min:0, max:0});
+    this.zoomHandler_();
+  }.bind(this);
+  select.on("change", modifyDomain);
+  barData.registerListener(modifyDomain);
+  levelData.registerListener(modifyDomain);
+  this.container_.find(".show-bars").change(modifyDomain);
+};
+historian.HistorianV2.prototype.render = function() {
+  this.setDisplayed(true);
+  this.container_.find(historian.HistorianV2.SET_DOMAIN_).trigger("change");
+};
+historian.HistorianV2.prototype.highlightMetrics = function(metrics) {
+  this.bars_.highlightMetrics(metrics);
+};
+historian.HistorianV2.prototype.resize_ = function() {
+  this.context_.resize();
+  this.bars_.update();
+  this.levelLine_.update();
+  this.seriesLevel_.update();
+  this.powerOverlay_.render();
+};
+historian.HistorianV2.prototype.zoomHandler_ = function() {
+  this.context_.update();
+  this.bars_.update();
+  this.levelLine_.update();
+  this.seriesLevel_.update();
+  this.powerOverlay_.render();
+};
+historian.HistorianV2.prototype.handleMouse_ = function() {
+  this.context_.svg.on("mousemove", function() {
+    if (!this.displayed_) {
+      return;
+    }
+    this.seriesLevel_.showSummary();
+    this.bars_.showSeriesInfo();
+    this.levelLine_.renderTimeInfo();
+  }.bind(this)).on("mouseout", function() {
+    this.levelLine_.hideTimeInfo();
+  }.bind(this));
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.State");
+  goog.module.declareLegacyNamespace();
+  exports = goog.defineClass(null, {constructor:function() {
+    this.mouseX = 0;
+    this.mouseY = 0;
+    this.initMouseTracker_();
+  }, initMouseTracker_:function() {
+    $("body").mousemove(function(event) {
+      this.mouseX = event.pageX;
+      this.mouseY = event.pageY;
+    }.bind(this));
+  }});
+  return exports;
+});
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.history");
+  goog.module.declareLegacyNamespace();
+  var data = goog.require("historian.data");
+  var googarray = goog.require("goog.array");
+  var googstring = goog.require("goog.string");
+  var time = goog.require("historian.time");
+  var BUCKET_SIZE = 15 * time.MSECS_IN_MIN;
+  exports.initialize = function(reportExtent, location, running, batteryLevel, overflowMs) {
+    var bucketted = data.bucketWakeups(reportExtent.min, running, BUCKET_SIZE);
+    var showHistogram = function() {
+      var plotContainer = $(this).closest("div.sliding").find(".wakeups-histogram");
+      var wrCell = $(this).closest("tr").find("td:nth-child(2)");
+      var wakeupReason = $(this).closest("table").is("#nocheckin") ? wrCell.text().trim().slice(1, -1).trim() : wrCell.attr("title").trim() || wrCell.text().trim();
+      if (!(wakeupReason in bucketted)) {
+        console.log("Could not find data for wakeup reason: " + wakeupReason);
+        plotContainer.hide();
+        return;
+      }
+      var ticks = [];
+      var prevDate = "";
+      for (var tickTime = reportExtent.min;tickTime < reportExtent.max;tickTime += time.MSECS_IN_HOUR) {
+        var momentObj = moment(tickTime).tz(location);
+        var formatted = momentObj.format("HH:mm:ss");
+        var date = momentObj.format("MM-DD");
+        if (date != prevDate) {
+          formatted = date + " " + formatted;
+        }
+        prevDate = date;
+        ticks.push([tickTime, formatted]);
+      }
+      var options = {xaxis:{axisLabel:googstring.subs("Time (%s)", time.getTimeZoneShort(reportExtent.min, location)), labelHeight:75, min:reportExtent.min, max:reportExtent.max, ticks:ticks}, yaxes:[{axisLabel:"Total count per 15m", min:0, position:"left"}]};
+      if (overflowMs) {
+        options.grid = {markings:[{color:"red", lineWidth:1, xaxis:{from:overflowMs, to:overflowMs}}]};
+      }
+      var runningData = bucketted[wakeupReason].map(function(entry) {
+        return [entry.bucketMs, entry.count];
+      });
+      var seriesToPlot = [{data:runningData, bars:{show:true, barWidth:BUCKET_SIZE}}];
+      if (batteryLevel) {
+        var batteryLevelSeries = googarray.find(batteryLevel.series, function(series) {
+          return series.type == "int";
+        });
+        var batteryLevelData = batteryLevelSeries.values.map(function(entry) {
+          return [entry.startTime, entry.value];
+        });
+        seriesToPlot.push({data:batteryLevelData, lines:{show:true}, yaxis:2});
+        options.yaxes.push({axisLabel:"Battery level", max:100, min:0, position:"right"});
+      }
+      plotContainer.show().find(".title").text((wakeupReason));
+      $.plot(plotContainer.find(".plot"), seriesToPlot, options);
+    };
+    $("table#nocheckin, table#kernel-wakeup-reasons").on("click", ".show-histogram", showHistogram);
+  };
+  return exports;
+});
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.menu");
+  goog.module.declareLegacyNamespace();
+  exports.initMenu = function(opt_show_only_options) {
+    $(".header-link").click(function(event) {
+      event.stopPropagation();
+    });
+    $("#menu-top").show();
+    if (opt_show_only_options) {
+      $("#menu-top a").not(opt_show_only_options).remove();
+    }
+    $("#menu-top a").not("#new-report").click(function(event) {
+      event.preventDefault();
+    });
+  };
+  exports.showDialog = function(title, body, opt_class) {
+    $("#dialog .modal-title").text(title);
+    $("#dialog .modal-body").html(body);
+    $("#dialog .modal-body").attr("class", "modal-body");
+    if (opt_class) {
+      $("#dialog .modal-body").addClass(opt_class);
+    }
+  };
+  return exports;
+});
+goog.provide("historian");
+goog.provide("historian.Panel");
+goog.provide("historian.formData");
+goog.require("goog.array");
+goog.require("goog.asserts");
+goog.require("historian.HistorianV2");
+goog.require("historian.State");
+goog.require("historian.appstats");
+goog.require("historian.comparison");
+goog.require("historian.constants");
+goog.require("historian.data");
+goog.require("historian.histogramstats");
+goog.require("historian.historianV2Logs");
+goog.require("historian.history");
+goog.require("historian.menu");
+goog.require("historian.metrics");
+goog.require("historian.metrics.Csv");
+goog.require("historian.note");
+goog.forwardDeclare("historian.requests");
+goog.require("historian.tables");
+historian.Panel;
+historian.panels_ = {fileinfo:{selector:"#panel-fileinfo", menuSelector:"#menu-fileinfo", toggleSelector:"#toggle-fileinfo", show:true, toggable:true}, customMetric:{selector:"#panel-custom-metrics", show:true, toggable:false}, historian:{selector:"#panel-historian", menuSelector:"#menu-historian", toggleSelector:"#toggle-historian", show:true, resizable:true, toggable:true, numCols:8, height:600}, historian2:{selector:"#panel-historian2", menuSelector:"#menu-historian2", toggleSelector:"#toggle-historian2", 
+show:true, resizable:true, toggable:true, numCols:8, height:600}, powerstats:{selector:"#panel-powerstats", menuSelector:"#menu-powerstats", toggleSelector:"#toggle-powerstats", show:false, resizable:false, toggable:true, height:850}, tables:{selector:"#panel-tables", show:true, resizable:true, height:800}};
+historian.formData = null;
+historian.compareFormData = [];
+historian.MIN_PANEL_HEIGHT = 250;
+historian.state_;
+historian.historianV1Requested = false;
+historian.singleView_ = [{panel:historian.panels_.historian.selector, tabSelector:"#tab-historian-v2", container:"#historian-v2", barOrder:historian.metrics.BATTERY_HISTORY_ORDER, barHidden:historian.metrics.BATTERY_HISTORY_HIDDEN, logSources:[historian.historianV2Logs.Sources.BATTERY_HISTORY], logSourcesHidden:[], defaultXExtentLogs:[historian.historianV2Logs.Sources.BATTERY_HISTORY, historian.historianV2Logs.Sources.POWER_MONITOR], showReportTaken:false}, {panel:historian.panels_.historian.selector, 
+tabSelector:"#tab-historian-system-health", container:"#historian-system-health", barOrder:[{source:historian.historianV2Logs.Sources.HEADING, name:historian.metrics.Headings.MEMORY}, {source:historian.historianV2Logs.Sources.EVENT_LOG, name:historian.metrics.Csv.AM_PSS}, {source:historian.historianV2Logs.Sources.CUSTOM, name:historian.metrics.Csv.AM_LOW_MEMORY_ANR}, {source:historian.historianV2Logs.Sources.KERNEL_DMESG, name:historian.metrics.Csv.LOW_MEMORY_KILLER}, {source:historian.historianV2Logs.Sources.CUSTOM, 
+name:historian.metrics.Csv.GC_PAUSE}, {source:historian.historianV2Logs.Sources.HEADING, name:historian.metrics.Headings.PERFORMANCE}, {source:historian.historianV2Logs.Sources.CUSTOM, name:historian.metrics.Csv.AM_PROC}, {source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.CHOREOGRAPHER_SKIPPED}, {source:historian.historianV2Logs.Sources.EVENT_LOG, name:historian.metrics.Csv.DVM_LOCK_SAMPLE}, {source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.STRICT_MODE_VIOLATION}, 
+{source:historian.historianV2Logs.Sources.SYSTEM_LOG, name:historian.metrics.Csv.BACKGROUND_COMPILATION}, {source:historian.historianV2Logs.Sources.HEADING, name:historian.metrics.Headings.ACTIVE_BROADCASTS}, {source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.ACTIVE_BROADCAST_FOREGROUND}, {source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.ACTIVE_BROADCAST_BACKGROUND}, {source:historian.historianV2Logs.Sources.HEADING, name:historian.metrics.Headings.HISTORICAL_BROADCASTS}, 
+{source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.BROADCAST_ENQUEUE_FOREGROUND}, {source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.BROADCAST_DISPATCH_FOREGROUND}, {source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.BROADCAST_ENQUEUE_BACKGROUND}, {source:historian.historianV2Logs.Sources.BROADCASTS_LOG, name:historian.metrics.Csv.BROADCAST_DISPATCH_BACKGROUND}, {source:historian.historianV2Logs.Sources.HEADING, 
+name:"Other"}, {source:historian.historianV2Logs.Sources.EVENT_LOG, name:historian.metrics.Csv.AM_WTF}, {source:historian.historianV2Logs.Sources.CUSTOM, name:historian.metrics.Csv.CRASHES}, {source:historian.historianV2Logs.Sources.KERNEL_DMESG, name:historian.metrics.Csv.SELINUX_DENIAL}, {source:historian.historianV2Logs.Sources.BATTERY_HISTORY, name:historian.metrics.Csv.SCREEN_ON}, {source:historian.historianV2Logs.Sources.BATTERY_HISTORY, name:historian.metrics.Csv.TOP_APPLICATION}], barHidden:[], 
+logSources:[], logSourcesHidden:[], defaultLevelMetricOverride:historian.metrics.Csv.AM_PROC, defaultXExtentLogs:[historian.historianV2Logs.Sources.BROADCASTS_LOG, historian.historianV2Logs.Sources.EVENT_LOG, historian.historianV2Logs.Sources.KERNEL_DMESG, historian.historianV2Logs.Sources.SYSTEM_LOG], showReportTaken:true}, {panel:historian.panels_.historian.selector, tabSelector:"#tab-historian-event-log", container:"#historian-event-log", barOrder:[].concat([{source:historian.historianV2Logs.Sources.CUSTOM, 
+name:historian.metrics.Csv.AM_PROC}, {source:historian.historianV2Logs.Sources.CUSTOM, name:historian.metrics.Csv.AM_LOW_MEMORY_ANR}, {source:historian.historianV2Logs.Sources.EVENT_LOG, name:historian.metrics.Csv.AM_WTF}, {source:historian.historianV2Logs.Sources.EVENT_LOG, name:historian.metrics.Csv.DVM_LOCK_SAMPLE}], historian.metrics.makeGroupProperties(historian.historianV2Logs.Sources.EVENT_LOG, Object.keys(historian.metrics.EventLogProperties)), [{source:historian.historianV2Logs.Sources.EVENT_LOG, 
+name:historian.metrics.Csv.APP_TRANSITIONS}]), barHidden:[], logSources:Object.keys(historian.historianV2Logs.Sources).map(function(source) {
+  return historian.historianV2Logs.Sources[source];
+}), logSourcesHidden:Object.keys(historian.historianV2Logs.Sources).map(function(source) {
+  return historian.historianV2Logs.Sources[source];
+}), defaultLevelMetricOverride:"", defaultXExtentLogs:[], showReportTaken:true}, {panel:historian.panels_.historian.selector, tabSelector:"#tab-historian-custom", container:"#historian-custom", barOrder:[], barHidden:[], logSources:[], logSourcesHidden:Object.keys(historian.historianV2Logs.Sources).map(function(source) {
+  return historian.historianV2Logs.Sources[source];
+}), defaultLevelMetricOverride:"", defaultXExtentLogs:[], showReportTaken:true}];
+historian.comparisonView_ = [{panel:historian.panels_.historian.selector, container:"#historian-v2", barOrder:historian.metrics.BATTERY_HISTORY_ORDER, barHidden:historian.metrics.BATTERY_HISTORY_HIDDEN, logSources:[], logSourcesHidden:[], defaultXExtentLogs:[historian.historianV2Logs.Sources.BATTERY_HISTORY], showReportTaken:false}, {panel:historian.panels_.historian2.selector, container:"#historian-v2-2", barOrder:historian.metrics.BATTERY_HISTORY_ORDER, barHidden:historian.metrics.BATTERY_HISTORY_HIDDEN, 
+logSources:[], logSourcesHidden:[], defaultXExtentLogs:[historian.historianV2Logs.Sources.BATTERY_HISTORY], showReportTaken:false}];
+historian.constructTimeline_ = function(timeline, data, levelSummaryData, showPowerStats, startMs, endMs) {
+  var orderHash = {};
+  for (var i = 0;i < timeline.barOrder.length;) {
+    var entry = timeline.barOrder[i];
+    var hash = historian.metrics.hash(entry);
+    if (hash in orderHash) {
+      timeline.barOrder.splice(i, 1);
+    } else {
+      orderHash[hash] = true;
+      i++;
+    }
+  }
+  var groups = data.barGroups;
+  var addHeadingData = function(name) {
+    groups.add({name:name, index:null, source:historian.historianV2Logs.Sources.HEADING, series:[]});
+  };
+  var prevHeading = null;
+  var foundSeries = false;
+  timeline.barOrder.forEach(function(groupProperties) {
+    if (groupProperties.source == historian.historianV2Logs.Sources.HEADING) {
+      if (prevHeading && foundSeries) {
+        addHeadingData(prevHeading.name);
+      }
+      prevHeading = groupProperties;
+      foundSeries = false;
+    } else {
+      if (groups.contains(groupProperties.source, groupProperties.name)) {
+        foundSeries = true;
+      }
+    }
+  });
+  if (prevHeading && foundSeries) {
+    addHeadingData(prevHeading.name);
+  }
+  var hiddenHash = {};
+  timeline.barHidden.forEach(function(groupProperties) {
+    var hash = historian.metrics.hash(groupProperties);
+    hiddenHash[hash] = true;
+  });
+  var powerStatsContainer = showPowerStats ? $(historian.panels_.powerstats.selector + " .panel-body") : null;
+  groups.getAll().forEach(function(group) {
+    var hash = historian.metrics.hash(group);
+    if (hash in hiddenHash || hash in orderHash) {
+      return;
+    }
+    var matchingLogSource = group.series.filter(function(series) {
+      return goog.array.contains(timeline.logSources, series.source);
+    });
+    if (matchingLogSource.length > 0) {
+      if (timeline.barOrder.length < 30) {
+        timeline.barOrder.push({source:group.source, name:group.name});
+        orderHash[hash] = true;
+      } else {
+        hiddenHash[hash] = true;
+      }
+      return;
+    }
+    matchingLogSource = group.series.filter(function(series) {
+      return goog.array.contains(timeline.logSourcesHidden, series.source);
+    });
+    if (matchingLogSource.length > 0) {
+      hiddenHash[hash] = true;
+    }
+  });
+  if (typeof timeline.defaultLevelMetricOverride != "undefined") {
+    data.defaultLevelMetric = timeline.defaultLevelMetricOverride;
+  }
+  var defaultXExtent = startMs && endMs ? {min:startMs, max:endMs} : historian.historianV2Logs.getExtent(data.logToExtent, timeline.defaultXExtentLogs);
+  timeline.historian = new historian.HistorianV2($(timeline.container), data, levelSummaryData, historian.state_, powerStatsContainer, $(timeline.panel + " .panel-body"), hiddenHash, timeline.barOrder, timeline.showReportTaken, defaultXExtent);
+};
+historian.loadHistorianV1 = function() {
+  google.load("visualization", "1", {packages:["timeline"], "callback":function() {
+    $("#historian-chart").removeClass("hidden");
+    drawChart();
+    $("#historian").children(".loading")[0].remove();
+  }});
+};
+historian.initCustomMetrics = function() {
+  historian.metricsGroups = {};
+  var saveButton = $("#save-metrics-button");
+  saveButton.on("click", function() {
+    var metricsEditor = $("#custom-metrics-editor");
+    var obj = JSON.parse(metricsEditor[0].value);
+    if (obj) {
+      historian.metricsGroups.custom = obj;
+    }
+  });
+  $.getJSON("static/quickmetric.json", function(data) {
+    var metricsEditor = $("#custom-metrics-editor");
+    metricsEditor[0].value = JSON.stringify(data);
+    historian.metricsGroups.preloaded = data;
+    historian.metricsGroups.custom = data;
+  });
+};
+historian.initPanelControls = function() {
+  $.each(historian.panels_, function(name, panel) {
+    var jqPanel = $(panel.selector);
+    if (panel.toggable) {
+      var jqMenu = $(panel.menuSelector);
+      var jqToggle = $(panel.toggleSelector);
+      jqMenu.click(function() {
+        jqToggle.trigger("click");
+      });
+      jqPanel.on("hide.bs.collapse", function() {
+        jqToggle.hide();
+        jqMenu.children(".glyphicon").css("opacity", 0);
+        if (panel.onHide) {
+          panel.onHide();
+        }
+      }).on("hidden.bs.collapse", function() {
+        jqPanel.hide();
+        historian.panels_[name].show = false;
+        if (panel.onHidden) {
+          panel.onHidden();
+        }
+      }).on("show.bs.collapse", function() {
+        jqPanel.show();
+        jqToggle.show();
+        jqMenu.children(".glyphicon").css("opacity", 1);
+        historian.panels_[name].show = true;
+        if (panel.onShow) {
+          panel.onShow();
+        }
+      }).on("shown.bs.collapse", function() {
+        if (panel.height) {
+          jqPanel.css("height", panel.height);
+        }
+        jqPanel.find(".panel-body").trigger("historian.resize");
+        if (panel.onShown) {
+          panel.onShown();
+        }
+      });
+    }
+    if (panel.resizable) {
+      jqPanel.resizable({minHeight:historian.MIN_PANEL_HEIGHT, handles:"s", start:function() {
+        $(window).off("resize");
+      }, stop:function() {
+        $(window).resize(historian.windowResizeHandler);
+      }, resize:function() {
+        jqPanel.find(".panel-body").trigger("historian.resize");
+        if (panel.onResize) {
+          panel.onResize();
+        }
+        panel.height = jqPanel.height();
+      }});
+      if (panel.height) {
+        jqPanel.css("height", panel.height);
+      }
+    }
+  });
+  $(window).resize(historian.windowResizeHandler);
+};
+historian.initPanelVisibility = function() {
+  $.each(historian.panels_, function(name, panel) {
+    var jqPanel = $(panel.selector);
+    if (panel.toggable) {
+      var jqMenu = $(panel.menuSelector);
+      var jqToggle = $(panel.toggleSelector);
+      if (!panel.show) {
+        jqToggle.hide();
+        jqPanel.removeClass("in").hide().css("height", "");
+        jqMenu.children(".glyphicon").css("opacity", 0);
+        if (panel.onHidden) {
+          panel.onHidden();
+        }
+      }
+    }
+  });
+};
+historian.windowResizeHandler = function(event) {
+  $(window).off("resize");
+  $.each(historian.panels_, function(name, panel) {
+    if (panel.show) {
+      $(panel.selector + " .panel-body").trigger("historian.resize");
+    }
+  });
+  $(window).resize(historian.windowResizeHandler);
+};
+historian.initErrorAndWarning = function() {
+  $("#dialog-message").dialog({modal:true, buttons:{Ok:function() {
+    $(this).dialog("close");
+  }}});
+  $("#btn-errors").click(function() {
+    var content = $("<pre></pre>").text(($("#errors").text()));
+    historian.menu.showDialog("Errors", (content.html()), "multi-line");
+  });
+  $("#btn-warnings").click(function() {
+    var content = $("<pre></pre>").text(($("#warnings").text()));
+    historian.menu.showDialog("Warnings", (content.html()), "multi-line");
+  });
+};
+historian.showOnlyHistorianV1 = function() {
+  historian.note.show(historian.criticalError);
+  $(".sdk-version-21").remove();
+  $(".comparison").remove();
+  $("#historian").addClass("in active");
+  $("#tab-historian").addClass("active");
+};
+historian.initHistorianTabs = function(timelines, data, levelSummaryData, hasPowerMonitorData, startMs, endMs) {
+  var showTabContents = function(timeline, idx) {
+    if (!timeline.historian) {
+      var dataCopy = (jQuery.extend(true, {}, data));
+      dataCopy.barGroups = new historian.metrics.DataHasher;
+      data.barGroups.getAll().forEach(function(group) {
+        dataCopy.barGroups.add({name:group.name, source:group.source, series:group.series, index:null});
+      });
+      var showPowerStats = hasPowerMonitorData && idx == 0;
+      historian.constructTimeline_(timeline, dataCopy, levelSummaryData, showPowerStats, idx == 0 ? startMs : 0, idx == 0 ? endMs : 0);
+    }
+    timeline.historian.render();
+  };
+  var defaultTabIdx = goog.array.findIndex(timelines, function(timeline) {
+    return $(timeline.tabSelector).hasClass("active");
+  });
+  goog.asserts.assert(defaultTabIdx >= 0);
+  var removedFirstTab = false;
+  timelines.forEach(function(timeline, idx) {
+    if (!timeline.tabSelector) {
+      return;
+    }
+    if (timeline.defaultXExtentLogs.length > 0) {
+      var hasLog = timeline.defaultXExtentLogs.some(function(log) {
+        return log in data.logToExtent;
+      });
+      if (!hasLog) {
+        $(timeline.container).remove();
+        $(timeline.tabSelector).remove();
+        if (idx == 0) {
+          removedFirstTab = true;
+        }
+        return;
+      }
+    }
+    $(timeline.tabSelector).on("shown.bs.tab", showTabContents.bind(null, timeline, idx));
+    $(timeline.tabSelector).on("hide.bs.tab", function() {
+      if (timeline.historian) {
+        timeline.historian.setDisplayed(false);
+      }
+    });
+  });
+  if (removedFirstTab) {
+    for (var i = 0;i < timelines.length;i++) {
+      var tab = $(timelines[i].tabSelector);
+      if (tab.length > 0) {
+        tab.find("a").tab("show");
+        break;
+      }
+    }
+  }
+  showTabContents(timelines[defaultTabIdx], defaultTabIdx);
+  $("#tab-historian").on("shown.bs.tab", function() {
+    if (!historian.historianV1Requested) {
+      historian.historianV1Requested = true;
+    }
+  });
+};
+historian.initMenu = function() {
+  historian.menu.initMenu();
+};
+historian.initAppSelector = function() {
+  var highlightAppSelector = function() {
+    $("#app-selector").animate({"background-color":"#ffec6b", "padding":"10px 0px"}, historian.constants.TRANSITION_DURATION * 2, function() {
+      $("#app-selector").animate({"background-color":"", "padding":""}, historian.constants.TRANSITION_DURATION * 2);
+    });
+  };
+  var chooseAppTimer;
+  $(".choose-app").mouseover(function() {
+    highlightAppSelector();
+    chooseAppTimer = setInterval(function() {
+      highlightAppSelector();
+    }, historian.constants.TRANSITION_DURATION * 4);
+  }).mouseout(function() {
+    clearInterval(chooseAppTimer);
+  });
+};
+historian.displaySelectedApp = function() {
+  var val = $("#appSelector").val();
+  if (!val) {
+    historian.appstats.showNoSelection();
+  } else {
+    historian.appstats.displayApp((val));
+  }
+};
+historian.initialize = function(json) {
+  var data = json.UploadResponse;
+  var levelSummaryCsv = data[0].levelSummaryCsv;
+  historian.sdkVersion = data[0].sdkVersion;
+  historian.usingComparison = json.usingComparison;
+  historian.criticalError = data[0].criticalError;
+  historian.reportVersion = data[0].reportVersion;
+  if (data[0].note) {
+    historian.note.show(data[0].note);
+  }
+  var displayPowerMonitor = false;
+  if (historian.usingComparison) {
+    if (data[1].sdkVersion < historian.sdkVersion) {
+      historian.sdkVersion = data[1].sdkVersion;
+    }
+  } else {
+    historian.deviceCapacity = data[0].deviceCapacity;
+    displayPowerMonitor = data[0].displayPowerMonitor;
+    if (displayPowerMonitor) {
+      levelSummaryCsv = "";
+    }
+  }
+  $("#body-contents").html(json.html);
+  historian.state_ = new historian.State;
+  historian.initErrorAndWarning();
+  historian.initPanelControls();
+  historian.initCustomMetrics();
+  historian.initPanelVisibility();
+  var historianV2Data = [];
+  var levelSummaryData = historian.data.processLevelSummaryData(levelSummaryCsv);
+  historian.levelSummaryData_ = levelSummaryData;
+  historian.initMenu(levelSummaryData);
+  if (historian.sdkVersion < 21) {
+    historian.showOnlyHistorianV1();
+  } else {
+    if (historian.criticalError) {
+      historian.note.show(historian.criticalError);
+    }
+    var badDevices = data.reduce(function(devices, datum, i) {
+      return datum.deviceCapacity == 0 ? devices + i + " " : devices;
+    }, "");
+    if (badDevices != "") {
+      historian.note.show("Device(s) " + badDevices + "reported battery capacity 0.");
+    }
+    data.forEach(function(datum) {
+      if (datum.historianV2Logs) {
+        historianV2Data.push(historian.data.processHistorianV2Data(datum.historianV2Logs, parseInt(datum.deviceCapacity, 10), datum.timeToDelta, datum.location, datum.displayPowerMonitor, json.systemUiDecoder, datum.overflowMs));
+      }
+    });
+    historian.tables.initialize();
+    if (!historian.usingComparison) {
+      if (data[0].appStats) {
+        historian.appstats.initialize(data[0].appStats);
+      }
+      historian.initAppSelector();
+      if (historianV2Data.length > 0) {
+        var timelines = historian.singleView_;
+        var hasPowerMonitorData = historianV2Data[0].barGroups.contains(historian.historianV2Logs.Sources.POWER_MONITOR, historian.metrics.Csv.POWER_MONITOR);
+        var bs = data[0].batteryStats;
+        var startMs = data[0].isDiff ? bs.start_time_usec / 1000 : 0;
+        var endMs = data[0].isDiff && bs.system && bs.system.battery ? startMs + bs.system.battery.total_realtime_msec : 0;
+        historian.initHistorianTabs(timelines, historianV2Data[0], levelSummaryData, hasPowerMonitorData, startMs || 0, endMs || 0);
+        var batteryHistory = timelines[0].historian;
+        if (batteryHistory) {
+          var running = (historianV2Data[0].barGroups.getBatteryHistoryData(historian.metrics.Csv.CPU_RUNNING));
+          if (running) {
+            var batteryLevel = (historianV2Data[0].barGroups.getBatteryHistoryData(historian.metrics.Csv.BATTERY_LEVEL));
+            var batteryHistoryExtent = historianV2Data[0].logToExtent[historian.historianV2Logs.Sources.BATTERY_HISTORY];
+            historian.history.initialize(batteryHistoryExtent, historianV2Data[0].location, running, batteryLevel, data[0].overflowMs);
+          }
+        }
+      }
+      if (!displayPowerMonitor) {
+        $("#menu-powerstats").remove();
+      }
+      $(".comparison").remove();
+    } else {
+      historian.comparison.initialize();
+      historian.histogramstats.initialize(historianV2Data[0], historianV2Data[1], data[0].histogramStats, data[1].histogramStats, json.combinedCheckin, data[0].fileName, data[1].fileName);
+      historian.comparisonView_.forEach(function(timeline, idx) {
+        historian.constructTimeline_(timeline, historianV2Data[idx], levelSummaryData, false, 0, 0);
+        timeline.historian.render();
+      });
+    }
+  }
+};
+goog.loadModule(function(exports) {
+  "use strict";
+  goog.module("historian.requests");
+  goog.module.declareLegacyNamespace();
+  var historian = goog.require("historian");
+  goog.forwardDeclare("batterystats.BatteryStats");
+  var UploadResponse;
+  var JSONData;
+  var CombinedCheckinSummary;
+  var ActivityDataDiff;
+  var ActivityData;
+  var NetworkTrafficDataDiff;
+  var NetworkTrafficData;
+  var PowerUseDataDiff;
+  var PowerUseData;
+  var RateDataDiff;
+  var RateData;
+  var AnrCrashDataDiff;
+  var AnrCrashData;
+  var CpuDataDiff;
+  var CpuData;
+  exports.CombinedCheckinData;
+  var Response;
+  exports.uploadComplete = function(xhr) {
+    var json = xhr.responseJSON;
+    if (json) {
+      historian.initialize(json);
+    } else {
+      $("#processingError").html(xhr.responseText);
+      $("#processingError").show();
+      $("form").show();
+      $(".progress").hide();
+    }
+  };
+  exports.JSONData = JSONData;
+  exports.CombinedCheckinSummary = CombinedCheckinSummary;
+  return exports;
+});
+goog.provide("historian.upload");
+goog.require("historian");
+goog.require("historian.constants");
+goog.require("historian.requests");
+historian.upload.SUBMIT_BUTTON_WIDTH_ = 100;
+historian.upload.fileEntries_ = ["bugreport", "bugreport2", "kernel", "powermonitor"];
+historian.upload.showSubmitButton_ = function() {
+  $(".btn-submit").show().css({opacity:0, width:historian.upload.SUBMIT_BUTTON_WIDTH_ * 1.5}).animate({opacity:1, width:historian.upload.SUBMIT_BUTTON_WIDTH_}, historian.constants.TRANSITION_DURATION);
+};
+historian.upload.showKernelOption_ = function() {
+  $("#add-kernel").hide();
+  $("#kernel-option").show();
+  $("#kernel-filename").text("Choose a Kernel Wakesource Trace File");
+};
+historian.upload.hideKernelOption_ = function() {
+  $("#add-kernel").show();
+  $("#kernel-option").hide();
+  $("#kernel").val("");
+};
+historian.upload.showPowerMonitorOption_ = function() {
+  $("#add-powermonitor").hide();
+  $("#powermonitor-option").show();
+  $("#powermonitor-filename").text("Choose a Power Monitor File");
+};
+historian.upload.hidePowerMonitorOption_ = function() {
+  $("#add-powermonitor").show();
+  $("#powermonitor-option").hide();
+  $("#powermonitor").val("");
+};
+historian.upload.showComparisonOption_ = function() {
+  $("#comparison-option").show();
+  $("#add-kernel, #add-powermonitor, #add-comparison").hide();
+  $("#kernel-option, #powermonitor-option").hide();
+};
+historian.upload.hideComparisonOption_ = function() {
+  $("#comparison-option").hide();
+  $("#add-kernel, #add-powermonitor, #add-comparison").show();
+  $("#bugreport2").val("");
+};
+historian.upload.initialize = function() {
+  $("body").scrollTop(0);
+  $(".form-signin").submit(function() {
+    $(".form-signin").hide();
+    $(".progress").show();
+  });
+  $("#bugreport").on("change", function(event) {
+    var filename = event.target.files[0].name;
+    if (!filename) {
+      filename = "";
+    }
+    $("#bugreport-filename").text(filename);
+    $("#processingError").hide();
+    historian.upload.showSubmitButton_();
+    $("#extra-options").show();
+  });
+  $("#add-kernel").click(function() {
+    historian.upload.showKernelOption_();
+  });
+  $("#add-powermonitor").click(function() {
+    historian.upload.showPowerMonitorOption_();
+  });
+  $("#add-comparison").click(function() {
+    historian.upload.showComparisonOption_();
+  });
+  $("#remove-kernel").click(function() {
+    historian.upload.hideKernelOption_();
+  });
+  $("#remove-powermonitor").click(function() {
+    historian.upload.hidePowerMonitorOption_();
+  });
+  $("#remove-comparison").click(function() {
+    historian.upload.hideComparisonOption_();
+  });
+  $("#kernel").on("change", function(event) {
+    var filename = event.target.files[0].name;
+    if (!filename) {
+      filename = "";
+    }
+    $("#kernel-filename").text(filename);
+  });
+  $("#powermonitor").on("change", function(event) {
+    var filename = event.target.files[0].name;
+    if (!filename) {
+      filename = "";
+    }
+    $("#powermonitor-filename").text(filename);
+  });
+  $("#bugreport2").on("change", function(event) {
+    var filename = event.target.files[0].name;
+    if (filename == null) {
+      filename = "";
+    }
+    $("#bugreport2-filename").text(filename);
+  });
+  var bar = $(".progress-bar");
+  var status = $("#status");
+  $("form").ajaxForm({beforeSend:function() {
+    var formData = new FormData;
+    var compareFormData = [new FormData, new FormData];
+    var index = 0;
+    var isComp = $("#bugreport2")[0].files[0] != undefined;
+    historian.upload.fileEntries_.forEach(function(file) {
+      var formFile = $("#" + file)[0].files[0];
+      if (formFile) {
+        formData.append(file, formFile);
+        if (isComp) {
+          compareFormData[index].append("bugreport", formFile);
+          index++;
+        }
+      }
+    });
+    historian.formData = formData;
+    historian.compareFormData = compareFormData;
+    status.empty();
+    var percentVal = "0%";
+    bar.css("width", percentVal);
+  }, uploadProgress:function(event, position, total, percentComplete) {
+    var percentVal = percentComplete + "%";
+    bar.css("width", percentVal);
+    bar.text("Uploading:" + percentVal);
+    if (percentComplete === 100) {
+      setTimeout(function() {
+        bar.text("Uploading Complete!");
+      }, 1000);
+      setTimeout(function() {
+        bar.text("Analyzing...");
+      }, 3000);
+    }
+  }, complete:historian.requests.uploadComplete});
+};
+$(document).ready(function() {
+  historian.upload.initialize();
+  $("#file-upload").show();
+});
+

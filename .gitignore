@@ -1,0 +1,26 @@
+# Python environment and caches (run.bat recreates .venv)
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime data: analysis uploads, user bugreports, history database
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Logs
+*.log
+*.err
+
+# Local backups and debug artifacts
+*.bak
+*.bak-*
+backup-*/
+*-check.html
+*-check.png
+live-*.html
+live-*.png
+
+# Browser profiles used for UI debugging (contain history / login data)
+chrome-inspect-profile*/

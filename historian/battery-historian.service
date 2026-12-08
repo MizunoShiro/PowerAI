@@ -1,0 +1,12 @@
+[Unit]
+Description=Battery-Historian daemon
+#After network.target=auditd.service
+
+[Service]
+Type=forking
+ExecStart=/home/ANT.AMAZON.COM/zhoud/battery-historian/battery-historian.sh start 
+ExecStop=/home/ANT.AMAZON.COM/zhoud/battery-historian/battery-historian.sh stop
+ExecReload=/home/ANT.AMAZON.COM/zhoud/battery-historian/battery-historian.sh reload
+
+[Install]
+WantedBy=multi-user.target

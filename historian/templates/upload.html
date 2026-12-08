@@ -1,0 +1,140 @@
+<!--
+Copyright 2016 Google Inc. All rights reserved.
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+      http://www.apache.org/licenses/LICENSE-2.0
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+
+{{ define "content" }}
+<p id="processingError" style="display:none" class="alert alert-danger"></p>
+<link rel="stylesheet" href="static/upload.css?ver=custom-16">
+<div id="analysis-app-shell">
+  <aside id="analysis-sidebar" aria-label="分析技能">
+    <div class="analysis-sidebar-brand">
+      <span class="analysis-sidebar-logo" aria-hidden="true">⚡</span>
+      <span class="analysis-sidebar-brand-copy">
+        <strong>Power AI</strong>
+        <small>功耗分析工作台</small>
+      </span>
+      <button type="button" id="analysis-sidebar-toggle" class="analysis-sidebar-toggle"
+        aria-label="收起侧边栏" aria-expanded="true" title="收起侧边栏">
+        <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="analysis-sidebar-caption">分析技能</div>
+    <button type="button" class="analysis-mode problem-analysis-link" data-mode="problem" aria-selected="false"
+      title="Power Analyzer">
+      <span class="analysis-mode-icon" aria-hidden="true">⚡</span>
+      <span class="analysis-mode-copy">
+        <strong>Power Analyzer</strong>
+      </span>
+    </button>
+    <button type="button" class="analysis-mode feedback-analysis-link" data-mode="feedback" aria-selected="false"
+      title="用户反馈分析">
+      <span class="analysis-mode-icon" aria-hidden="true">💬</span>
+      <span class="analysis-mode-copy">
+        <strong>用户反馈分析</strong>
+      </span>
+    </button>
+    <button type="button" class="analysis-mode active" data-mode="historian" aria-selected="true"
+      title="Battery Historian">
+      <span class="analysis-mode-icon" aria-hidden="true">🔋</span>
+      <span class="analysis-mode-copy">
+        <strong>Battery Historian</strong>
+      </span>
+    </button>
+  </aside>
+  <main id="analysis-main">
+    <div id="analysis-shell">
+      <div id="historian-upload-content">
+        <div class="mode-description">
+          使用 Google Battery Historian 原生解析流程，支持完整 Battery History、Power Statistics、表格和对比功能。
+        </div>
+        <h1>上传 Bugreport</h1>
+        <p>支持 .txt 和 .zip bugreport；上传后由原生 Battery Historian 解析。</p>
+        <p>建议 ZIP 中包含 bugreport 和 dumpstate_board.txt，以便查看完整设备信息。</p>
+        <form class="form-signin" method="post" enctype="multipart/form-data">
+        <fieldset style="margin-bottom: 10px">
+          <span class="btn btn-default btn-file btn-browse">
+            <span class="glyphicon glyphicon-folder-open"></span>
+            Browse
+          <input type="file" name="bugreport" id="bugreport" accept=".txt,.zip">
+          </span>
+          <span id="bugreport-filename" class="filename">Choose a Bugreport File</span>
+        </fieldset>
+
+        <div class="historian-advanced-options">
+          <div class="historian-advanced-subtitle">Historian 高级选项（可选）</div>
+          <div class="btn btn-default btn-file btn-xs extra-option" id="add-kernel">
+            <span class="glyphicon glyphicon-plus"></span>
+            Kernel Wakesource Trace
+          </div>
+          <div class="btn btn-default btn-file btn-xs extra-option" id="add-powermonitor">
+            <span class="glyphicon glyphicon-plus"></span>
+            Power Monitor File
+          </div>
+          <div class="btn btn-default btn-file btn-xs extra-option" id="add-comparison">
+            <span class="glyphicon glyphicon-chevron-right"></span>
+            添加第二份 Bugreport 对比
+          </div>
+
+          <fieldset id="extra-options" style="margin-top: 10px;">
+            <div id="comparison-option" style="display: none;">
+              <span class="btn btn-default btn-file btn-browse">
+                <span class="glyphicon glyphicon-folder-open"></span>
+                Browse
+                <input type="file" name="bugreport2" id="bugreport2" accept=".txt,.zip">
+              </span>
+              <span id="bugreport2-filename" class="filename">Choose a Second Bugreport File</span>
+              <span class="btn btn-default glyphicon glyphicon-remove" id="remove-comparison"></span>
+            </div>
+            <div id="kernel-option" style="display: none;">
+              <span class="btn btn-default btn-file btn-browse">
+                <span class="glyphicon glyphicon-folder-open"></span>
+                Browse
+                <input type="file" name="kernel" id="kernel">
+              </span>
+              <span class="filename">
+                <span id="kernel-filename">Choose a Kernel Wakesource Trace File</span>
+              </span>
+              <span class="btn btn-default glyphicon glyphicon-remove" id="remove-kernel"></span>
+            </div>
+            <div id="powermonitor-option" style="display: none;">
+              <span class="btn btn-default btn-file btn-browse">
+                <span class="glyphicon glyphicon-folder-open"></span>
+                Browse
+                <input type="file" name="powermonitor" id="powermonitor">
+              </span>
+              <span id="powermonitor-filename" class="filename">Choose a Power Monitor File</span>
+              <span class="btn btn-default glyphicon glyphicon-remove" id="remove-powermonitor"></span>
+            </div>
+          </fieldset>
+        </div>
+
+        <input id="upload-submit" type="submit" name="submit" value="Submit" class="btn btn-primary btn-submit" style="display:none">
+        </form>
+
+        <div class="progress" style="display:none">
+          <div class="progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+        </div>
+      </div>
+      <div id="problem-analysis-content" style="display:none">
+        <iframe id="problem-analysis-frame" title="Power Analyzer" data-src="/problem/"></iframe>
+      </div>
+      <div id="feedback-analysis-content" style="display:none">
+        <iframe id="feedback-analysis-frame" title="用户反馈分析" data-src="/feedback/?mode=feedback"></iframe>
+      </div>
+    </div>
+    {{if not .IsOptimizedJs}}
+      <script type="text/javascript">
+        goog.require('historian.upload');
+      </script>
+    {{end}}
+  </main>
+</div>
+{{ end }}

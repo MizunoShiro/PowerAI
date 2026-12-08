@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power AI — 功耗分析工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background:#f4f8ff; color:#17365d; font-family:'Segoe UI',system-ui,sans-serif; }
+    ::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-track{background:#e8f2ff}
+    ::-webkit-scrollbar-thumb{background:#9db9dc;border-radius:3px}
+    .dropzone { border:2px dashed #b7d0f1; transition:border-color .2s,background .2s; }
+    .dropzone.over,.dropzone:hover { border-color:#1976d2; background:#eef6ff; }
+    .card { background:#ffffff; border:1px solid #c4d8f5; }
+    .severity-ok    { border-left:4px solid #22c55e; }
+    .severity-warn  { border-left:4px solid #f59e0b; }
+    .severity-critical { border-left:4px solid #ef4444; }
+    .badge-critical { background:#7f1d1d; color:#fca5a5; }
+    .badge-high     { background:#7c2d12; color:#fdba74; }
+    .badge-medium   { background:#78350f; color:#fde68a; }
+    .badge-low      { background:#1e3a5f; color:#93c5fd; }
+    .badge-ok       { background:#14532d; color:#86efac; }
+    .badge-trace    { background:#1e3a5f; color:#93c5fd; }
+    .badge-bugreport{ background:#2d1b69; color:#c4b5fd; }
+    tr.row-ok   {}
+    tr.row-warn { background:rgba(245,158,11,.06); }
+    tr.row-critical { background:rgba(239,68,68,.08); }
+    .progress-bar-inner { transition:width .4s ease; }
+    pre { white-space:pre-wrap; word-break:break-all; font-size:12px; }
+    .mode-btn { border:1px solid #b7d0f1; transition:all .15s; }
+    .mode-btn.active { border-color:#1976d2; background:#e8f2ff; color:#0b3d91; }
+    .mode-btn:hover:not(.active) { border-color:#1976d2; background:#eef6ff; }
+    .star-btn { background:none; border:none; font-size:1.5rem; cursor:pointer; transition:transform .1s; padding:0 2px; }
+    .star-btn:hover { transform:scale(1.2); }
+    .tag-btn { border:1px solid #b7d0f1; border-radius:9999px; padding:2px 10px; font-size:11px; cursor:pointer; transition:all .15s; background:#ffffff; }
+    .tag-btn.active { border-color:#d97706; background:#fff4df; color:#9a5b00; }
+    .tag-btn:hover:not(.active) { border-color:#1976d2; background:#eef6ff; }
+
+    /* Keep the analyzer visually consistent with the light Historian workspace. */
+    html, body, #root { min-height:100%; }
+    body { background:#f4f8ff; color:#17365d; }
+    ::-webkit-scrollbar-track { background:#e8f2ff; }
+    ::-webkit-scrollbar-thumb { background:#9db9dc; }
+    .card { background:#ffffff; border-color:#c4d8f5; box-shadow:0 2px 8px rgba(25,86,184,.08); }
+    .dropzone { border-color:#b7d0f1; background:#ffffff; }
+    .dropzone.over, .dropzone:hover { border-color:#1976d2; background:#eef6ff; }
+    .mode-btn { border-color:#b7d0f1; background:#ffffff; color:#245184; }
+    .mode-btn.active { border-color:#1976d2; background:#e8f2ff; color:#0b3d91; }
+    .mode-btn:hover:not(.active) { border-color:#1976d2; background:#eef6ff; }
+    .tag-btn { border-color:#b7d0f1; background:#ffffff; color:#456789; }
+    .tag-btn.active { border-color:#d97706; background:#fff4df; color:#9a5b00; }
+    .badge-critical { background:#ffe6e6; color:#b42318; }
+    .badge-high { background:#fff0e0; color:#a45a00; }
+    .badge-medium { background:#fff5cc; color:#8a6500; }
+    .badge-low, .badge-trace, .badge-bugreport { background:#e8f2ff; color:#245184; }
+    .badge-ok { background:#e4f6ea; color:#18733b; }
+
+    [class*="bg-slate-900"] { background-color:#ffffff !important; }
+    [class*="bg-slate-800"] { background-color:#e8f2ff !important; }
+    [class*="bg-slate-700"] { background-color:#dce9f8 !important; }
+    [class*="bg-white/5"] { background-color:#f7fbff !important; }
+    [class*="border-slate-800"], [class*="border-slate-700"] { border-color:#d5e5f8 !important; }
+    [class*="border-cyan-900"] { border-color:#b8d8ef !important; }
+    [class*="border-indigo-500"] { border-color:#1976d2 !important; }
+    [class*="text-slate-200"] { color:#17365d !important; }
+    [class*="text-slate-300"] { color:#245184 !important; }
+    [class*="text-slate-400"] { color:#456789 !important; }
+    [class*="text-slate-500"] { color:#6180a5 !important; }
+    [class*="text-slate-600"] { color:#7894b5 !important; }
+    [class*="text-slate-700"] { color:#456789 !important; }
+    [class*="text-white"] { color:#17365d !important; }
+    [class*="text-indigo-400"], [class*="text-cyan-300"], [class*="text-cyan-400"] { color:#0b67a3 !important; }
+    [class*="text-violet-400"] { color:#3569a8 !important; }
+    [class*="bg-indigo-500"] { background-color:#1976d2 !important; }
+    [class*="bg-indigo-900"] { background-color:#e8f2ff !important; }
+    [class*="bg-cyan-900"], [class*="bg-cyan-950"] { background-color:#e8f6ff !important; }
+    [class*="bg-amber-900"] { background-color:#fff4df !important; }
+    [class*="bg-red-900"] { background-color:#fff0f0 !important; }
+    [class*="border-red-800"] { border-color:#f0b4b4 !important; }
+    [class*="border-green-800"] { border-color:#b9dfc7 !important; }
+    input, textarea { color:#245184 !important; }
+    input::placeholder, textarea::placeholder { color:#7894b5 !important; }
+    .sticky.top-0 { background:rgba(255,255,255,.96) !important; border-color:#c4d8f5 !important; }
+    .hover\\:bg-slate-800:hover { background-color:#e8f2ff !important; }
+    .power-ai-shell { min-height:100vh; }
+    .power-ai-shell.embedded .power-ai-sidebar { display:none; }
+    .power-ai-shell.embedded .power-ai-main { margin-left:0; }
+    .power-ai-sidebar { position:fixed; inset:0 auto 0 0; z-index:20; box-sizing:border-box; width:284px; padding:22px 14px; overflow:visible; background:#fff; border-right:1px solid #c4d8f5; box-shadow:4px 0 16px rgba(25,86,184,.08); transition:width .2s ease,padding .2s ease; }
+    .power-ai-brand { display:flex; align-items:center; box-sizing:border-box; min-height:62px; gap:10px; padding:0 10px 14px; border-bottom:1px solid #d5e5f8; }
+    .power-ai-brand-inner { display:flex; align-items:center; gap:10px; min-width:0; }
+    .power-ai-brand-copy { min-width:0; margin-right:auto; }
+    .power-ai-brand-copy strong,.power-ai-brand-copy small,.power-ai-nav-copy strong { display:block; }
+    .power-ai-brand-copy strong { font-size:18px; line-height:1.2; }
+    .power-ai-brand-copy small { margin-top:3px; color:#7894b5; font-size:11px; line-height:1.2; }
+    .power-ai-sidebar-toggle { position:absolute; top:14px; right:-15px; z-index:4; display:flex; width:30px; height:30px; align-items:center; justify-content:center; padding:0; color:#fff; background:#1456b8; border:1px solid #b7d0f1; border-radius:50%; box-shadow:0 2px 6px rgba(11,61,145,.2); }
+    .power-ai-sidebar-toggle:hover,.power-ai-sidebar-toggle:focus { color:#fff; background:#0b3d91; outline:none; }
+    .power-ai-sidebar-caption { padding:18px 12px 6px; color:#6180a5; font-size:12px; font-weight:600; }
+    .power-ai-nav-item { display:flex; box-sizing:border-box; width:100%; min-height:46px; align-items:center; gap:10px; margin:4px 0; padding:9px 10px; color:#456789; text-align:left; text-decoration:none; background:transparent; border:1px solid transparent; border-radius:7px; transition:background .15s,border-color .15s,color .15s; }
+    .power-ai-nav-item:hover { color:#0b3d91; background:#eef6ff; border-color:#d5e5f8; }
+    .power-ai-nav-item.active { color:#0b3d91; background:#e8f2ff; border-color:#b7d0f1; box-shadow:inset 3px 0 0 #1976d2; text-decoration:none; }
+    .power-ai-nav-item:focus-visible { outline:2px solid #1976d2; outline-offset:1px; }
+    .power-ai-nav-icon { display:inline-flex; flex:0 0 22px; width:22px; align-items:center; justify-content:center; color:#5681b1; }
+    .power-ai-nav-copy { min-width:0; overflow:hidden; font-size:14px; line-height:1.35; white-space:nowrap; text-overflow:ellipsis; }
+    .power-ai-nav-list { padding-top:2px; }
+    .power-ai-main { min-height:100vh; margin-left:284px; transition:margin-left .2s ease; }
+    .power-ai-shell.sidebar-collapsed .power-ai-sidebar { width:68px; padding-right:6px; padding-left:6px; }
+    .power-ai-shell.sidebar-collapsed .power-ai-brand { gap:4px; padding-right:0; padding-left:0; }
+    .power-ai-shell.sidebar-collapsed .power-ai-brand-copy,.power-ai-shell.sidebar-collapsed .power-ai-sidebar-caption,.power-ai-shell.sidebar-collapsed .power-ai-nav-copy { display:none; }
+    .power-ai-shell.sidebar-collapsed .power-ai-sidebar-toggle { right:-14px; width:28px; height:28px; }
+    .power-ai-shell.sidebar-collapsed .power-ai-nav-item { justify-content:center; padding-right:0; padding-left:0; }
+    .power-ai-shell.sidebar-collapsed .power-ai-main { margin-left:68px; }
+    @media(max-width:767px) {
+      .power-ai-sidebar { position:relative; width:100%; height:auto; padding:12px; border-right:0; border-bottom:1px solid #c4d8f5; }
+      .power-ai-brand { min-height:48px; padding:0 8px 10px; }
+      .power-ai-sidebar-toggle { top:8px; right:8px; }
+      .power-ai-sidebar-caption { padding:12px 8px 6px; }
+      .power-ai-nav-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+      .power-ai-nav-item { justify-content:center; min-height:48px; gap:6px; margin:0; padding:8px 5px; }
+      .power-ai-nav-copy { font-size:12px; }
+      .power-ai-main,.power-ai-shell.sidebar-collapsed .power-ai-main { margin-left:0; }
+      .power-ai-shell.sidebar-collapsed .power-ai-sidebar { width:100%; }
+      .power-ai-shell.sidebar-collapsed .power-ai-brand-copy { display:block; }
+      .power-ai-shell.sidebar-collapsed .power-ai-sidebar-caption,.power-ai-shell.sidebar-collapsed .power-ai-nav-copy { display:none; }
+      .power-ai-shell.sidebar-collapsed .power-ai-nav-list { display:none; }
+      .power-ai-shell.sidebar-collapsed .power-ai-nav-item { justify-content:center; padding:8px 5px; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── Utilities ───────────────────────────────────────────────────────────────
+const fmt = {
+  bytes: (b) => b > 1e9 ? (b/1e9).toFixed(1)+'GB' : b > 1e6 ? (b/1e6).toFixed(1)+'MB' : b > 1e3 ? (b/1e3).toFixed(0)+'KB' : b+'B',
+  secs: (s) => s > 3600 ? `${(s/3600).toFixed(1)}h` : s > 60 ? `${(s/60).toFixed(1)}min` : `${s.toFixed(0)}s`,
+};
+
+const SEV_BADGE = {
+  critical: 'badge-critical',
+  high: 'badge-high',
+  medium: 'badge-medium',
+  low: 'badge-low',
+  ok: 'badge-ok',
+};
+
+const MODE_LABELS = {
+  bugreport_vs_bugreport: '双 Bugreport 对比',
+  trace_vs_trace: '双 Trace 对比',
+  mixed: '混合对比 (Bugreport + Trace)',
+  single: '单文件分析',
+  feedback_analyzer: '用户反馈分析',
+};
+
+function Badge({ level, children }) {
+  return <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV_BADGE[level] || SEV_BADGE.ok}`}>{children}</span>;
+}
+
+function SourceBadge({ type }) {
+  if (!type) return null;
+  const cls = type === 'trace' ? 'badge-trace' : 'badge-bugreport';
+  const label = type === 'trace' ? 'TRACE' : 'BUGREPORT';
+  return <span className={`px-1.5 py-0.5 rounded text-xs font-bold mr-1 ${cls}`}>{label}</span>;
+}
+
+// ─── 文件类型自动检测 ─────────────────────────────────────────────────────────
+function detectFileType(file) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.pt5') || name.endsWith('.pt4')) return 'pt5';
+  if (name.endsWith('.perfetto-trace')) return 'trace';
+  if (name.endsWith('.html') && (name.includes('trace') || name.includes('systrace'))) return 'trace';
+  if (name.includes('bugreport')) return 'bugreport';
+  if (name.endsWith('.zip')) return 'bugreport';
+  if (name.endsWith('.txt')) {
+    // ftrace txt 通常含 "trace" 关键词
+    if (name.includes('trace') || name.includes('ftrace') || name.includes('systrace')) return 'trace';
+    return 'bugreport';
+  }
+  return 'unknown';
+}
+
+const FILE_TYPE_META = {
+  trace:    { icon: '📈', color: '#6366f1', label: 'Trace',     badge: 'badge-trace' },
+  bugreport:{ icon: '📋', color: '#a78bfa', label: 'Bugreport', badge: 'badge-bugreport' },
+  pt5:      { icon: '⚡', color: '#f59e0b', label: 'Power Monitor (.pt5)', badge: '' },
+  unknown:  { icon: '📁', color: '#94a3b8', label: '未知',       badge: '' },
+};
+
+
+// ─── SmartDropZone ────────────────────────────────────────────────────────────
+// 单个智能拖拽区：支持多文件，自动识别 bugreport / trace / pt5
+function SmartDropZone({ color, brFile, trFile, pt5File, onBrFile, onTrFile, onPt5File, label }) {
+  const [over, setOver] = useState(false);
+  const [toast, setToast] = useState('');
+  const inputRef = useRef();
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  };
+
+  const handleFiles = useCallback((files) => {
+    for (const f of files) {
+      const t = detectFileType(f);
+      if (t === 'pt5') {
+        if (pt5File) showToast(`Power Monitor 已替换为 ${f.name}`);
+        onPt5File(f);
+      } else if (t === 'trace') {
+        if (trFile) showToast(`Trace 已替换为 ${f.name}`);
+        onTrFile(f);
+      } else if (t === 'bugreport') {
+        if (brFile) showToast(`Bugreport 已替换为 ${f.name}`);
+        onBrFile(f);
+      } else {
+        // 未知：优先填 bugreport 槽
+        if (!brFile) { onBrFile(f); showToast(`${f.name} 已作为 Bugreport 处理（服务端自动检测）`); }
+        else if (!trFile) { onTrFile(f); showToast(`${f.name} 已作为 Trace 处理（服务端自动检测）`); }
+        else showToast(`无法识别文件类型: ${f.name}`);
+      }
+    }
+  }, [brFile, trFile, pt5File, onBrFile, onTrFile, onPt5File]);
+
+  const onDrop = useCallback((e) => {
+    e.preventDefault(); setOver(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) handleFiles(files);
+  }, [handleFiles]);
+
+  const hasAny = brFile || trFile || pt5File;
+
+  return (
+    <div className="relative">
+      <div
+        className={`dropzone rounded-xl cursor-pointer select-none ${over ? 'over' : ''}`}
+        style={{borderColor: over ? color : hasAny ? color : undefined, background: hasAny ? `${color}08` : undefined}}
+        onDragOver={e=>{e.preventDefault();setOver(true)}}
+        onDragLeave={()=>setOver(false)}
+        onDrop={onDrop}
+        onClick={()=>inputRef.current.click()}
+      >
+        <input ref={inputRef} type="file" className="hidden" multiple
+          accept=".zip,.txt,.perfetto-trace,.html,.pt5,.pt4"
+          onChange={e=>{ if(e.target.files.length) handleFiles(Array.from(e.target.files)); }} />
+
+        {!hasAny ? (
+          <div className="flex flex-col items-center gap-2 py-8 px-4">
+            <div className="text-3xl">📂</div>
+            <div className="text-sm font-semibold" style={{color}}>拖入 {label}</div>
+            <div className="text-xs text-slate-500 text-center">
+              <>自动识别 Bugreport (.zip/.txt) / Trace (.perfetto-trace) / Power Monitor (.pt5/.pt4)<br/>支持同时拖入多个文件</>
+            </div>
+          </div>
+        ) : (
+          <div className="p-3 flex flex-col gap-2" onClick={e=>e.stopPropagation()}>
+            {[
+              brFile  && { f: brFile,  type: 'bugreport', onRemove: ()=>onBrFile(null) },
+              trFile  && { f: trFile,  type: 'trace',     onRemove: ()=>onTrFile(null) },
+              pt5File && { f: pt5File, type: 'pt5',       onRemove: ()=>onPt5File(null) },
+            ].filter(Boolean).map(({f, type, onRemove}) => {
+              const meta = FILE_TYPE_META[type];
+              return (
+                <div key={type} className="flex items-center gap-2 rounded-lg px-3 py-2"
+                  style={{background:`${meta.color}15`, border:`1px solid ${meta.color}40`}}>
+                  <span className="text-base">{meta.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold" style={{color: meta.color}}>{meta.label}</div>
+                    <div className="text-xs text-slate-400 truncate">{f.name} · {fmt.bytes(f.size)}</div>
+                  </div>
+                  <button className="text-slate-500 hover:text-red-400 text-xs shrink-0 ml-1"
+                    onClick={e=>{e.stopPropagation();onRemove();}}>✕</button>
+                </div>
+              );
+            })}
+            {/* 追加提示 */}
+            <div className="text-xs text-slate-600 text-center py-1 cursor-pointer"
+              onClick={()=>inputRef.current.click()}>
+              + 点击或拖入更多文件
+            </div>
+          </div>
+        )}
+      </div>
+
+      {toast && (
+        <div className="absolute -bottom-8 left-0 right-0 text-center text-xs text-amber-400 bg-slate-900 rounded px-2 py-1 z-10">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── UploadView ───────────────────────────────────────────────────────────────
+const ANALYSIS_MODES = [
+  { id: 'dual',      label: '双侧对比',       icon: '⚖️', desc: '正常 vs 异常，找差异来源' },
+  { id: 'single',    label: '单侧分析',       icon: '🔍', desc: '分析单侧文件的绝对指标' },
+];
+
+
+function UploadView({ onSubmit, onHistory }) {
+  const [nBr,  setNBr]  = useState(null);   // normal bugreport
+  const [nTr,  setNTr]  = useState(null);   // normal trace
+  const [nPt5, setNPt5] = useState(null);   // normal pt5
+  const [aBr,  setABr]  = useState(null);   // abnormal bugreport
+  const [aTr,  setATr]  = useState(null);   // abnormal trace
+  const [aPt5, setAPt5] = useState(null);   // abnormal pt5
+  const [analysisMode, setAnalysisMode] = useState('dual');
+  const [scenario, setScenario] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [err, setErr] = useState('');
+
+  const hasNormal   = nBr || nTr || nPt5;
+  const hasAbnormal = aBr || aTr || aPt5;
+  const canSubmit = hasNormal && (analysisMode === 'single' || hasAbnormal) && !loading;
+
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+    setLoading(true); setUploadPct(0); setErr('');
+    const fd = new FormData();
+    if (nBr) fd.append('normal_br',    nBr);
+    if (nTr) fd.append('normal_trace', nTr);
+    if (nPt5) fd.append('normal_pt5',  nPt5);
+    if (analysisMode === 'dual') {
+      if (aBr) fd.append('abnormal_br',    aBr);
+      if (aTr) fd.append('abnormal_trace', aTr);
+      if (aPt5) fd.append('abnormal_pt5',  aPt5);
+    }
+    fd.append('analysis_type', 'power');
+    if (scenario.trim()) fd.append('scenario', scenario.trim());
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        setUploadPct(Math.round(e.loaded / e.total * 100));
+      } else {
+        // 无法计算总大小时，用已上传字节数显示（MB）让用户知道在传输
+        setUploadPct(-Math.round(e.loaded / 1024 / 1024));
+      }
+    };
+    xhr.upload.onloadend = () => setUploadPct(100);
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const {job_id} = JSON.parse(xhr.responseText);
+        onSubmit(job_id);
+      } else {
+        setErr(`上传失败: HTTP ${xhr.status}: ${xhr.responseText}`);
+        setLoading(false);
+      }
+    };
+    xhr.onerror = () => { setErr('上传失败: 网络错误'); setLoading(false); };
+    xhr.open('POST', '/api/upload');
+    xhr.send(fd);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-4xl flex justify-end mb-3">
+        <button onClick={onHistory}
+          className="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-slate-800 transition-colors">
+          🗂 历史分析
+        </button>
+      </div>
+      {/* Header */}
+      <div className="mb-8 text-center">
+        <div className="text-4xl mb-3">⚡</div>
+        <h1 className="text-3xl font-bold text-white">Power Analyzer</h1>
+        <p className="mt-2 text-slate-400">
+          上传 bugreport / trace / 二者组合，自动对比功耗差异
+        </p>
+      </div>
+
+      {/* 分析模式 */}
+      <div className="w-full max-w-4xl mb-6">
+        <div className="text-xs text-slate-500 mb-2 font-semibold uppercase tracking-wider">分析模式</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {ANALYSIS_MODES.map(m => (
+            <button key={m.id}
+              className={`mode-btn flex-1 rounded-xl px-4 py-3 text-left transition-all ${analysisMode===m.id?'active':''}`}
+              onClick={() => {
+                setAnalysisMode(m.id);
+              }}>
+              <div className="flex items-center gap-2 mb-0.5">
+                <span>{m.icon}</span>
+                <span className="font-semibold text-sm">{m.label}</span>
+              </div>
+              <div className="text-xs text-slate-500">{m.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 上传区域 */}
+      <div className={`w-full max-w-4xl grid gap-6 ${analysisMode==='dual' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-md mx-auto'}`}>
+
+        {/* Normal 侧 */}
+        <div className="card rounded-xl p-4">
+          <div className="text-green-400 font-semibold text-sm mb-3">
+            {analysisMode === 'dual' ? '✅ 正常 (Normal)' : '🔍 分析文件'}
+          </div>
+          <SmartDropZone
+            color="#22c55e"
+            label={analysisMode === 'dual' ? '正常侧文件' : '分析文件'}
+            brFile={nBr} trFile={nTr} pt5File={nPt5}
+            onBrFile={setNBr} onTrFile={setNTr} onPt5File={setNPt5}
+          />
+          {!nBr && !nTr && !nPt5 && <div className="mt-2 text-xs text-slate-600 text-center">至少上传一个文件</div>}
+        </div>
+
+        {/* Abnormal 侧（双侧模式才显示）*/}
+        {analysisMode === 'dual' && (
+          <div className="card rounded-xl p-4">
+            <div className="text-red-400 font-semibold text-sm mb-3">❌ 异常 (Abnormal)</div>
+            <SmartDropZone
+              color="#ef4444"
+              label="异常侧文件"
+              brFile={aBr} trFile={aTr} pt5File={aPt5}
+              onBrFile={setABr} onTrFile={setATr} onPt5File={setAPt5}
+            />
+            {!aBr && !aTr && !aPt5 && <div className="mt-2 text-xs text-slate-600 text-center">至少上传一个文件</div>}
+          </div>
+        )}
+      </div>
+
+      {/* 测试场景 */}
+      <div className="w-full max-w-4xl mt-5">
+        <div className="text-xs text-slate-500 mb-2 font-semibold uppercase tracking-wider">
+          测试场景 <span className="normal-case text-slate-600 font-normal">（可选）</span>
+        </div>
+        <input
+          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+          placeholder="例：飞行模式亮屏_主屏滑动功耗500.13mA 偏高81.64mA_必现_OS4.0.260418.1"
+          value={scenario}
+          onChange={e => setScenario(e.target.value)}
+          maxLength={300}
+        />
+      </div>
+
+      {/* 格式说明 */}
+      <div className="w-full max-w-4xl mt-4 p-3 rounded-lg bg-slate-900/50 border border-slate-800">
+        <div className="text-xs text-slate-500 font-semibold mb-1">文件组合说明</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-500">
+          <div><span className="text-violet-400 font-medium">仅 Bugreport</span><br/>放电率/UID耗电/崩溃/内存</div>
+          <div><span className="text-blue-400 font-medium">仅 Trace</span><br/>CPU调度/频率/Suspend/Wakelock</div>
+          <div><span className="text-green-400 font-medium">Bugreport + Trace</span><br/>完整分析，结果最准确</div>
+        </div>
+      </div>
+
+      {err && <div className="mt-4 text-red-400 text-sm max-w-4xl">{err}</div>}
+
+      <button
+        disabled={!canSubmit}
+        onClick={handleSubmit}
+        className="mt-8 px-10 py-3 rounded-xl font-bold text-white text-base transition-all"
+        style={{
+          background: canSubmit ? 'linear-gradient(135deg,#1976d2,#35a7d8)' : '#b7c9df',
+          cursor: canSubmit ? 'pointer' : 'not-allowed',
+          opacity: canSubmit ? 1 : 0.5,
+        }}
+      >
+        {loading ? (uploadPct === 100 ? '解析中…' : uploadPct < 0 ? `上传中 ${-uploadPct} MB…` : `上传中 ${uploadPct}%`) : '开始分析'}
+      </button>
+
+      {loading && uploadPct === 0 && (
+        <p className="mt-3 text-xs text-yellow-500">文件较大，浏览器正在准备数据，请耐心等待…</p>
+      )}
+
+      <p className="mt-4 text-xs text-slate-600">
+        支持最大 2GB 文件 · 同侧 bugreport+trace 自动合并分析
+      </p>
+    </div>
+  );
+}
+
+function FeedbackAnalyzerView({ onSubmit, onHistory, initialError = '' }) {
+  const [file, setFile] = useState(null);
+  const [description, setDescription] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [error, setError] = useState(initialError);
+  const [dragging, setDragging] = useState(false);
+
+  const chooseFile = (candidate) => {
+    if (!candidate) return;
+    const name = candidate.name.toLowerCase();
+    if (!name.endsWith('.zip') && !name.endsWith('.txt')) {
+      setError('请选择 .zip 或 .txt 格式的 Bugreport 文件');
+      return;
+    }
+    setError('');
+    setFile(candidate);
+  };
+
+  const handleSubmit = () => {
+    if (!file || !description.trim() || loading) return;
+    setLoading(true);
+    setUploadPct(0);
+    setError('');
+    const data = new FormData();
+    data.append('bugreport', file);
+    data.append('description', description.trim());
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) setUploadPct(Math.round(event.loaded / event.total * 100));
+    };
+    xhr.upload.onloadend = () => setUploadPct(100);
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const jobId = JSON.parse(xhr.responseText).job_id;
+          if (!jobId) throw new Error('服务端未返回分析任务 ID');
+          onSubmit(jobId);
+        } catch (submitError) {
+          setError(`提交失败: ${submitError.message}`);
+          setLoading(false);
+        }
+      } else {
+        let message = xhr.responseText;
+        try { message = JSON.parse(xhr.responseText).detail || message; } catch (e) {}
+        setError(`提交失败: ${message}`);
+        setLoading(false);
+      }
+    };
+    xhr.onerror = () => { setError('提交失败: 网络错误'); setLoading(false); };
+    xhr.onabort = () => { setError('提交已取消，请重新选择文件后再试'); setLoading(false); };
+    xhr.open('POST', '/api/feedback-analysis/upload');
+    xhr.send(data);
+  };
+
+  const canSubmit = Boolean(file && description.trim() && !loading);
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-4xl flex justify-end mb-3">
+        <button onClick={onHistory}
+          className="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-slate-800 transition-colors">
+          🗂 历史分析
+        </button>
+      </div>
+      <div className="w-full max-w-4xl mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <span className="text-4xl">💬</span>
+          <div>
+            <h1 className="text-3xl font-bold text-white">用户反馈分析</h1>
+            <p className="mt-1 text-sm text-slate-400">提供 Bugreport 和用户描述，判断是否存在功耗问题并给出证据链。</p>
+          </div>
+        </div>
+        <div className="text-xs text-slate-500 mt-4">
+           当前分析会区分待机、息屏后台活动、亮屏、充电和发热场景；反馈结论会用于后续调整规则权重，不会直接覆盖原始证据。
+        </div>
+      </div>
+
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="card rounded-xl p-5">
+          <div className="text-sm font-semibold mb-3">Bugreport 文件</div>
+          <label
+            className={`dropzone rounded-xl cursor-pointer block ${file || dragging ? 'over' : ''}`}
+            onDragOver={event => { event.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={event => {
+              event.preventDefault();
+              setDragging(false);
+              chooseFile(event.dataTransfer.files?.[0]);
+            }}
+          >
+            <input type="file" className="hidden" accept=".zip,.txt"
+              onChange={event => chooseFile(event.target.files?.[0])} />
+            <div className="flex flex-col items-center gap-2 py-10 px-4 text-center">
+              <div className="text-3xl">📋</div>
+              <div className="text-sm font-semibold text-cyan-600">{file ? file.name : '选择或拖入 Bugreport'}</div>
+              <div className="text-xs text-slate-500">支持 .zip / .txt，ZIP 可包含 bugreport 和 dumpstate_board.txt</div>
+            </div>
+          </label>
+          {file && <div className="flex items-center justify-between gap-3 mt-2 text-xs text-slate-500">
+            <span>{fmt.bytes(file.size)}</span>
+            <button type="button" className="text-red-500 hover:text-red-700" onClick={() => setFile(null)}>移除文件</button>
+          </div>}
+        </div>
+
+        <div className="card rounded-xl p-5">
+          <div className="text-sm font-semibold mb-3">用户问题描述</div>
+          <textarea
+            value={description}
+            onChange={event => setDescription(event.target.value)}
+            maxLength={4000}
+            rows={10}
+            placeholder="例：灭屏待机 8 小时掉电 12%，同条件之前只有 4%；问题必现，飞行模式下也存在。"
+            className="w-full h-48 bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-sm text-slate-300 placeholder-slate-600 resize-none focus:outline-none focus:border-indigo-500"
+          />
+          <div className="text-right text-xs text-slate-500 mt-1">{description.length}/4000</div>
+        </div>
+      </div>
+
+      {error && <div className="w-full max-w-4xl mt-4 text-sm text-red-500">{error}</div>}
+      <button
+        disabled={!canSubmit}
+        onClick={handleSubmit}
+        className="mt-7 px-10 py-3 rounded-xl font-bold text-white text-base transition-all"
+        style={{ background: canSubmit ? 'linear-gradient(135deg,#1976d2,#35a7d8)' : '#b7c9df', cursor: canSubmit ? 'pointer' : 'not-allowed', opacity: canSubmit ? 1 : 0.5 }}
+      >
+        {loading ? (uploadPct === 100 ? '分析中…' : `上传中 ${uploadPct}%`) : '开始分析'}
+      </button>
+    </div>
+  );
+}
+
+// ─── ProgressView ─────────────────────────────────────────────────────────────
+function ProgressView({ jobId, onDone, onError }) {
+  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState('等待中…');
+
+  useEffect(() => {
+    let timer;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/result/${jobId}`);
+        const data = await r.json();
+        if (data.status === 'done') { onDone(data.result); return; }
+        if (data.status === 'error') { onError(data.error); return; }
+        setProgress(data.progress || 0);
+        setPhase(data.phase || '处理中…');
+      } catch(e) { console.warn(e); }
+      timer = setTimeout(poll, 2000);
+    };
+    poll();
+    return () => clearTimeout(timer);
+  }, [jobId]);
+
+  const pct = Math.round(progress * 100);
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+      <div className="text-4xl mb-6 animate-spin" style={{animationDuration:'2s'}}>⚙️</div>
+      <h2 className="text-xl font-semibold mb-2">正在分析…</h2>
+      <p className="text-slate-400 mb-8 text-sm">{phase}</p>
+      <div className="w-80 h-3 rounded-full bg-slate-800 overflow-hidden">
+        <div className="progress-bar-inner h-full rounded-full" style={{
+          width:`${pct}%`,
+          background:'linear-gradient(90deg,#6366f1,#8b5cf6)',
+        }} />
+      </div>
+      <p className="mt-3 text-slate-500 text-sm">{pct}%</p>
+    </div>
+  );
+}
+
+// ─── MetadataBar ─────────────────────────────────────────────────────────────
+
+function MetadataBar({ metadata }) {
+  const { normal, abnormal, analysis_mode, scenario } = metadata;
+  const isSingle = analysis_mode === 'single' || analysis_mode === 'battery_historian';
+
+  const Item = ({label, value}) => (
+    <div><span className="text-slate-500 text-xs">{label}: </span><span className="text-xs font-mono">{value || '—'}</span></div>
+  );
+  return (
+    <div className="card rounded-xl p-4 mb-6">
+      <div className="mb-3 flex items-center gap-3 flex-wrap">
+        {analysis_mode && (
+          <>
+            <span className="text-xs text-slate-500">分析模式:</span>
+            <span className="text-xs font-semibold text-indigo-400">{MODE_LABELS[analysis_mode] || analysis_mode}</span>
+          </>
+        )}
+        {scenario && (
+          <>
+            <span className="text-slate-700">|</span>
+            <span className="text-xs text-slate-500">测试场景:</span>
+            <span className="text-xs font-semibold text-amber-400 bg-amber-900/20 px-2 py-0.5 rounded">
+              {scenario}
+            </span>
+          </>
+        )}
+      </div>
+      <div className={`grid ${isSingle ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-4`}>
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <span className={`font-semibold text-sm ${isSingle ? 'text-indigo-400' : 'text-green-400'}`}>
+              {isSingle ? '🔍' : '✅'} {isSingle ? '分析文件' : 'Normal'} · {normal.filename}
+            </span>
+            <SourceBadge type={normal.source_type} />
+          </div>
+          <Item label="设备" value={normal.device} />
+          <Item label="Build" value={normal.build} />
+          <Item label="时间" value={normal.timestamp} />
+        </div>
+        {!isSingle && (
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-red-400 font-semibold text-sm">❌ Abnormal · {abnormal.filename}</span>
+              <SourceBadge type={abnormal.source_type} />
+            </div>
+            <Item label="设备" value={abnormal.device} />
+            <Item label="Build" value={abnormal.build} />
+            <Item label="时间" value={abnormal.timestamp} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── SummaryCards ─────────────────────────────────────────────────────────────
+function SummaryCards({ summary, anomalies, analysisMode }) {
+  const critCount = anomalies.filter(a=>a.severity==='critical').length;
+  const highCount = anomalies.filter(a=>a.severity==='high').length;
+
+  const n_rate = summary.discharge_rate_normal_mah_h || 0;
+  const a_rate = summary.discharge_rate_abnormal_mah_h || 0;
+  const rateDelta = n_rate > 0 ? ((a_rate - n_rate) / n_rate * 100).toFixed(0) : 'N/A';
+  const isSingle = analysisMode === 'single';
+  const rateValue = isSingle ? n_rate : a_rate;
+  const rateThreshold = summary.discharge_rate_threshold_mah_h;
+  const rateColor = rateThreshold == null
+    ? '#6366f1'
+    : rateValue > rateThreshold * 1.4 ? '#ef4444'
+      : rateValue > rateThreshold ? '#f59e0b' : '#22c55e';
+  const normalLabel = isSingle ? '—' : 'N';
+  const abnormalLabel = isSingle ? '值' : 'A';
+
+  const cards = [
+    {
+      icon: '🔋', title: summary.discharge_rate_label || '场景放电率',
+      normal: n_rate ? `${n_rate.toFixed(1)} mAh/h` : '—',
+      abnormal: isSingle ? (n_rate ? `${n_rate.toFixed(1)} mAh/h` : 'N/A') : (a_rate ? `${a_rate.toFixed(1)} mAh/h` : 'N/A'),
+      delta: isSingle
+        ? (n_rate ? `${n_rate.toFixed(1)} mAh/h` : '—')
+        : n_rate > 0 ? `+${rateDelta}%` : (a_rate ? `${a_rate.toFixed(1)} mAh/h` : '—'),
+      color: rateColor,
+      show: a_rate > 0 || n_rate > 0,
+    },
+    {
+      icon: '🖥️', title: 'CPU 总占用',
+      normal: `${summary.cpu_total_normal_pct?.toFixed(1)||0}%`,
+      abnormal: `${summary.cpu_total_abnormal_pct?.toFixed(1)||0}%`,
+      delta: n_rate > 0
+        ? `${((summary.cpu_total_abnormal_pct||0)-(summary.cpu_total_normal_pct||0)).toFixed(1)}%`
+        : `${summary.cpu_total_abnormal_pct?.toFixed(1)||0}%`,
+      color: summary.cpu_total_abnormal_pct > 50 ? '#ef4444' : '#f59e0b',
+      show: true,
+    },
+    {
+      icon: '🔒', title: 'Wakelock 数量',
+      normal: `${summary.wakelock_count_normal}`,
+      abnormal: `${summary.wakelock_count_abnormal}`,
+      delta: isSingle
+        ? `共 ${summary.wakelock_count_abnormal} 个`
+        : `+${summary.wakelock_count_abnormal - summary.wakelock_count_normal}`,
+      color: summary.wakelock_count_abnormal > summary.wakelock_count_normal * 1.5 ? '#f59e0b' : '#6366f1',
+      show: true,
+    },
+    {
+      icon: '⚠️', title: '检测到异常',
+      normal: '—', abnormal: `${critCount} Critical / ${highCount} High`,
+      delta: `共 ${anomalies.length} 项`, color: critCount > 0 ? '#ef4444' : '#f59e0b',
+      show: true,
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      {cards.filter(c=>c.show).map((c,i) => (
+        <div key={i} className="card rounded-xl p-4" style={{borderTop:`3px solid ${c.color}`}}>
+          <div className="text-2xl mb-1">{c.icon}</div>
+          <div className="text-xs text-slate-500 mb-2">{c.title}</div>
+          <div className="flex gap-2 text-xs mb-1 flex-wrap">
+            {!isSingle && <span className="text-green-400">N: {c.normal}</span>}
+            {!isSingle && <span className="text-slate-500">·</span>}
+            <span className="text-red-400">{isSingle ? '' : 'A: '}{c.abnormal}</span>
+          </div>
+          <div className="font-bold text-sm" style={{color:c.color}}>{c.delta}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── DiffTable ────────────────────────────────────────────────────────────────
+function DiffTable({ diffTable, analysisMode }) {
+  const [sort, setSort] = useState({key:'delta_pct', dir:-1});
+  const sorted = [...diffTable].sort((a,b) => {
+    const av = a[sort.key] ?? 0, bv = b[sort.key] ?? 0;
+    return typeof av === 'string' ? av.localeCompare(bv) * sort.dir : (bv - av) * sort.dir;
+  });
+
+  const isSingle = analysisMode === 'single';
+
+  const Th = ({k, label}) => (
+    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-400 cursor-pointer select-none hover:text-white"
+        onClick={()=>setSort(s=>({key:k, dir:s.key===k?-s.dir:-1}))}>
+      {label}{sort.key===k ? (sort.dir>0?'↑':'↓') : ''}
+    </th>
+  );
+
+  const rowCls = { ok: 'row-ok', warn: 'row-warn', critical: 'row-critical' };
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">📊 指标对比表</h3>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-800/50">
+            <tr>
+              <Th k="metric" label="指标" />
+              {!isSingle && <Th k="normal_value" label="正常值" />}
+              <Th k="abnormal_value" label={isSingle ? '当前值' : '异常值'} />
+              {!isSingle && <Th k="delta" label="变化量" />}
+              <Th k="severity" label="严重度" />
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r,i)=>(
+              <tr key={i} className={`border-t border-slate-800/60 ${rowCls[r.severity]||''}`}>
+                <td className="px-3 py-2 font-medium text-slate-200">{r.metric}</td>
+                {!isSingle && <td className="px-3 py-2 text-green-400 font-mono text-xs">{r.normal_value}</td>}
+                <td className="px-3 py-2 text-red-400 font-mono text-xs">{r.abnormal_value}</td>
+                {!isSingle && <td className={`px-3 py-2 font-mono text-xs font-bold ${
+                  r.severity==='critical'?'text-red-400':r.severity==='warn'?'text-yellow-400':'text-slate-400'}`}>
+                  {r.delta}
+                </td>}
+                <td className="px-3 py-2"><Badge level={r.severity}>{r.severity?.toUpperCase()}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ─── AnomalyList ─────────────────────────────────────────────────────────────
+function AnomalyList({ anomalies }) {
+  const [expanded, setExpanded] = useState({});
+  const toggle = (id) => setExpanded(s=>({...s,[id]:!s[id]}));
+  const borderColor = { critical:'#ef4444', high:'#f97316', medium:'#f59e0b', low:'#3b82f6' };
+
+  if (!anomalies.length) return (
+    <div className="card rounded-xl p-6 mb-6 text-center text-slate-500">未检测到明显异常</div>
+  );
+
+  return (
+    <div className="mb-6">
+      <h3 className="font-semibold text-sm mb-3">🚨 异常检测结果 ({anomalies.length} 项)</h3>
+      <div className="flex flex-col gap-3">
+        {anomalies.map((a,i) => (
+          <div key={i} className="card rounded-xl overflow-hidden"
+               style={{borderLeft:`4px solid ${borderColor[a.severity]||'#6366f1'}`}}>
+            <div className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-white/5"
+                 onClick={()=>toggle(i)}>
+              <div className="flex items-center gap-3">
+                <Badge level={a.severity}>{a.severity?.toUpperCase()}</Badge>
+                {a.source && <SourceBadge type={a.source} />}
+                <span className="font-semibold text-sm">{a.title}</span>
+              </div>
+              <span className="text-slate-500 text-xs">{expanded[i]?'▲':'▼'}</span>
+            </div>
+            {expanded[i] && (
+              <div className="px-4 pb-4">
+                <p className="text-sm text-slate-300 mb-3">{a.description}</p>
+                {a.raw_snippet && (
+                  <pre className="bg-slate-900 rounded-lg p-3 text-slate-400 text-xs overflow-x-auto">
+                    {a.raw_snippet}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── CpuTable ─────────────────────────────────────────────────────────────────
+function DeviceSignalsPanel({ signals, analysisMode }) {
+  const normal = signals?.normal || {};
+  const abnormal = signals?.abnormal || {};
+  const isSingle = analysisMode === 'single';
+  const hasData = [normal, abnormal].some(data =>
+    data.capacity_mah || data.brightness_event_count || data.thermal_brightness_sample_count || data.volume_event_count
+  );
+  if (!hasData) return null;
+
+  const formatNumber = (value, digits = 1) => {
+    if (value === null || value === undefined || value === '' || Number.isNaN(Number(value))) return 'N/A';
+    return Number(value).toFixed(digits);
+  };
+  const last = (items) => items && items.length ? items[items.length - 1] : null;
+
+  const Capacity = ({ data, color }) => (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      {[
+        ['Estimated', data.estimated_capacity_mah || data.capacity_mah],
+        ['Last learned', data.last_learned_capacity_mah],
+        ['Min learned', data.min_learned_capacity_mah],
+        ['Max learned', data.max_learned_capacity_mah],
+      ].map(([label, value]) => (
+        <div key={label} className="bg-slate-900/60 rounded-lg px-3 py-2">
+          <div className="text-[11px] text-slate-500">{label}</div>
+          <div className={`text-sm font-semibold ${color}`}>{value ? `${value} mAh` : 'N/A'}</div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const SignalSide = ({ data, label, color }) => {
+    const brightnessEvents = data.brightness_events || [];
+    const thermalSamples = data.thermal_brightness_samples || [];
+    const volumeEvents = data.volume_events || [];
+    const latestBrightness = last(brightnessEvents);
+    const latestThermal = data.thermal_brightness_latest_nonzero || last(thermalSamples);
+    const maxThermal = data.thermal_brightness_max;
+    const thermalLevels = data.thermal_brightness_levels || [];
+    const volumeStreams = Object.values(data.volume_streams || {});
+    const brightnessSummary = data.brightness_summary || {};
+
+    return (
+      <div className="min-w-0">
+        <div className={`font-semibold text-sm mb-3 ${color}`}>{label}</div>
+        <Capacity data={data} color={color} />
+
+        <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <div className="bg-slate-900/40 rounded-lg p-3">
+            <div className="text-xs text-slate-400 mb-2">Brightness</div>
+            <div className="text-sm text-slate-200">
+              {latestBrightness
+                ? `${formatNumber(latestBrightness.percent, 0)}% | ${formatNumber(latestBrightness.nits, 1)} nit`
+                : 'N/A'}
+            </div>
+            {latestBrightness && (
+              <div className="text-[11px] text-slate-500 mt-1">
+                {latestBrightness.timestamp || 'no time'} | {latestBrightness.state} | {latestBrightness.reason}
+              </div>
+            )}
+            <div className="text-[11px] text-slate-500 mt-2">
+              Average {formatNumber(brightnessSummary.average_percent, 1)}% / {formatNumber(brightnessSummary.average_nits, 1)} nit
+              {' | '}events {data.brightness_event_count || 0}
+            </div>
+            {latestThermal && (
+              <div className="text-[11px] text-cyan-400 mt-1">
+                thermal latest: brigntness {latestThermal.brightness} | dbv_brigntness {latestThermal.dbv_brightness}
+                {maxThermal && ` | max: ${maxThermal.brightness}/${maxThermal.dbv_brightness}`}
+              </div>
+            )}
+            {thermalLevels.length > 0 && (
+              <details className="mt-1">
+                <summary className="text-[11px] text-cyan-400/80 cursor-pointer">
+                  thermal levels ({thermalLevels.length})
+                </summary>
+                <div className="mt-1 max-h-32 overflow-y-auto flex flex-wrap gap-1">
+                  {thermalLevels.map(level => (
+                    <span
+                      key={`${level.brightness}-${level.dbv_brightness}`}
+                      title={`${level.sample_count} samples; ${level.first_timestamp} - ${level.last_timestamp}`}
+                      className="text-[10px] bg-cyan-950/40 text-cyan-300 rounded px-1.5 py-0.5"
+                    >
+                      {level.brightness}/{level.dbv_brightness}
+                    </span>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+
+          <div className="bg-slate-900/40 rounded-lg p-3">
+            <div className="text-xs text-slate-400 mb-2">Volume</div>
+            {volumeStreams.length ? (
+              <div className="space-y-1">
+                {volumeStreams.slice(0, 6).map(stream => (
+                  <div key={stream.stream} className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">{stream.stream.replace('STREAM_', '')}</span>
+                    <span className="text-slate-200 font-mono">
+                      {stream.index} / {stream.max_index}
+                      {stream.percent !== null && stream.percent !== undefined ? ` (${stream.percent}%)` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : <div className="text-sm text-slate-500">N/A</div>}
+            <div className="text-[11px] text-slate-500 mt-2">changes {data.volume_event_count || 0}</div>
+            {volumeEvents.slice(-4).reverse().map((event, index) => (
+              <div key={`${event.timestamp}-${index}`} className="text-[11px] text-slate-500 mt-1">
+                {event.timestamp || 'no time'} | {event.stream.replace('STREAM_', '')} {event.index}
+                {event.previous_index !== null && event.previous_index !== undefined ? ` (was ${event.previous_index})` : ''}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {brightnessEvents.length > 0 && (
+          <div className="mt-3 overflow-x-auto">
+            <div className="text-xs text-slate-500 mb-1">Recent brightness events</div>
+            <table className="w-full text-[11px]">
+              <thead className="text-slate-500">
+                <tr>
+                  <th className="text-left py-1 pr-3">Time</th>
+                  <th className="text-right py-1 pr-3">%</th>
+                  <th className="text-right py-1 pr-3">nit</th>
+                  <th className="text-left py-1 pr-3">State</th>
+                  <th className="text-left py-1">Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {brightnessEvents.slice(-8).reverse().map((event, index) => (
+                  <tr key={`${event.timestamp}-${index}`} className="border-t border-slate-800/70">
+                    <td className="py-1 pr-3 text-slate-500 whitespace-nowrap">{event.timestamp || 'N/A'}</td>
+                    <td className="py-1 pr-3 text-right text-slate-300">{formatNumber(event.percent, 0)}</td>
+                    <td className="py-1 pr-3 text-right text-cyan-300">{formatNumber(event.nits, 1)}</td>
+                    <td className="py-1 pr-3 text-slate-400">{event.state}</td>
+                    <td className="py-1 text-slate-500">{event.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="card rounded-xl p-5 mb-6">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h3 className="font-semibold text-sm">Display / Volume / Battery Capacity</h3>
+        <span className="text-[11px] text-slate-500">BrightnessEvent | thermal dump | AudioService</span>
+      </div>
+      <div className={`grid grid-cols-1 ${isSingle ? '' : 'md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-700'} gap-5`}>
+        <SignalSide data={normal} label={isSingle ? 'Current file' : 'Normal'} color="text-green-400" />
+        {!isSingle && <SignalSide data={abnormal} label="Abnormal" color="text-red-400" />}
+      </div>
+    </div>
+  );
+}
+
+function CpuTable({ cpu, analysisMode }) {
+  const nProcs = cpu.normal?.processes || [];
+  const aProcs = cpu.abnormal?.processes || [];
+  const isSingle = analysisMode === 'single';
+
+  if (isSingle) {
+    const maxA = Math.max(...aProcs.map(p=>p.total_pct), 1);
+    return (
+      <div className="card rounded-xl overflow-hidden mb-6">
+        <div className="px-4 py-3 border-b border-slate-700">
+          <h3 className="font-semibold text-sm">🖥️ CPU 占用 (Top 20)</h3>
+        </div>
+        <div className="p-4">
+          {aProcs.slice(0,20).map((p,i)=>(
+            <div key={i} className="mb-2 flex items-center gap-3">
+              <div className="w-40 text-xs text-slate-400 truncate shrink-0" title={p.process}>{p.process}</div>
+              <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-full rounded-full bg-indigo-500"
+                  style={{width:`${(p.total_pct/maxA*100).toFixed(1)}%`}} />
+              </div>
+              <span className="text-xs font-mono w-12 text-right text-indigo-400">{p.total_pct.toFixed(1)}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 双侧对比模式：合并进程列表，按异常侧负载排序，同行对比
+  const nMap = Object.fromEntries(nProcs.map(p=>[p.process, p.total_pct]));
+  const aMap = Object.fromEntries(aProcs.map(p=>[p.process, p.total_pct]));
+  const allNames = [...new Set([...nProcs.map(p=>p.process), ...aProcs.map(p=>p.process)])];
+
+  // 按异常侧负载降序，取 top 20
+  const rows = allNames
+    .map(name => ({
+      name,
+      nPct: nMap[name] || 0,
+      aPct: aMap[name] || 0,
+      isNew: !(name in nMap),       // 仅异常侧有
+      delta: (aMap[name]||0) - (nMap[name]||0),
+    }))
+    .sort((a,b) => b.aPct - a.aPct)
+    .slice(0, 20);
+
+  const maxPct = Math.max(...rows.map(r => Math.max(r.nPct, r.aPct)), 1);
+
+  // 判断异常等级
+  const rowSeverity = (r) => {
+    if (r.isNew && r.aPct >= 10) return 'new';       // 新进程
+    if (r.delta >= 30) return 'critical';             // 绝对升高≥30%
+    if (r.delta >= 15 || (r.nPct > 0 && r.aPct >= r.nPct * 3 && r.aPct >= 10)) return 'high';
+    return 'ok';
+  };
+
+  const sevColor = { new:'#f97316', critical:'#ef4444', high:'#f59e0b', ok:'#6366f1' };
+  const sevBg    = { new:'rgba(249,115,22,.08)', critical:'rgba(239,68,68,.08)', high:'rgba(245,158,11,.06)', ok:'transparent' };
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
+        <h3 className="font-semibold text-sm">🖥️ CPU 占用对比 (Top 20)</h3>
+        <div className="flex gap-3 text-xs text-slate-500">
+          <span><span className="inline-block w-2 h-2 rounded-full bg-red-500 mr-1"></span>激增 ≥30%</span>
+          <span><span className="inline-block w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>升高 ≥15%</span>
+          <span><span className="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>新增进程</span>
+        </div>
+      </div>
+      {/* 表头 */}
+      <div className="px-4 pt-3 pb-1 grid items-center text-xs text-slate-500 font-semibold"
+           style={{gridTemplateColumns:'180px 1fr 60px 1fr 60px 64px'}}>
+        <div>进程名</div>
+        <div className="text-green-400 text-center">Normal</div>
+        <div className="text-green-400 text-right">%</div>
+        <div className="text-red-400 text-center">Abnormal</div>
+        <div className="text-red-400 text-right">%</div>
+        <div className="text-center">变化</div>
+      </div>
+      <div className="px-4 pb-4 flex flex-col gap-1.5">
+        {rows.map((r,i) => {
+          const sev = rowSeverity(r);
+          const barColor = sevColor[sev];
+          const delta = r.delta;
+          const deltaStr = delta > 0 ? `+${delta.toFixed(1)}%` : delta < 0 ? `${delta.toFixed(1)}%` : '—';
+          const deltaColor = delta > 0 ? (sev==='ok'?'#94a3b8':'#ef4444') : delta < 0 ? '#22c55e' : '#475569';
+          return (
+            <div key={i} className="grid items-center rounded-lg py-1.5 px-2 gap-1"
+                 style={{gridTemplateColumns:'180px 1fr 60px 1fr 60px 64px', background: sevBg[sev]}}>
+              {/* 进程名 */}
+              <div className="text-xs truncate font-mono" style={{color: sev!=='ok'?barColor:'#94a3b8'}}
+                   title={r.name}>
+                {sev==='new'?'★ ':sev==='critical'?'▲ ':sev==='high'?'△ ':''}{r.name}
+              </div>
+              {/* Normal bar */}
+              <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                {r.nPct > 0 && <div className="h-full rounded-full bg-green-600/60"
+                  style={{width:`${(r.nPct/maxPct*100).toFixed(1)}%`}} />}
+              </div>
+              <div className="text-xs font-mono text-green-500 text-right">{r.nPct>0?r.nPct.toFixed(1)+'%':'—'}</div>
+              {/* Abnormal bar */}
+              <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                {r.aPct > 0 && <div className="h-full rounded-full"
+                  style={{width:`${(r.aPct/maxPct*100).toFixed(1)}%`, background:barColor+'99'}} />}
+              </div>
+              <div className="text-xs font-mono text-right" style={{color:barColor}}>{r.aPct>0?r.aPct.toFixed(1)+'%':'—'}</div>
+              {/* Delta */}
+              <div className="text-xs font-bold text-center" style={{color:deltaColor}}>{deltaStr}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="px-4 pb-3 flex gap-4 text-xs text-slate-600">
+        <span>Normal Total: <span className="text-green-500">{(cpu.normal?.total_pct||0).toFixed(1)}%</span></span>
+        <span>Abnormal Total: <span className="text-red-400">{(cpu.abnormal?.total_pct||0).toFixed(1)}%</span></span>
+      </div>
+    </div>
+  );
+}
+
+// ─── CpuFreqChart (Trace 专有) ─────────────────────────────────────────────
+function CpuFreqChart({ traceExtra }) {
+  const nFreq = traceExtra?.normal?.cpu_freq || {};
+  const aFreq = traceExtra?.abnormal?.cpu_freq || {};
+
+  const allCpus = [...new Set([...Object.keys(nFreq), ...Object.keys(aFreq)])].sort();
+  if (!allCpus.length) return null;
+
+  // 合并所有出现的频率档位（MHz）
+  const allFreqs = new Set();
+  [...Object.values(nFreq), ...Object.values(aFreq)].forEach(info => {
+    Object.keys(info.dist || {}).forEach(f => allFreqs.add(Number(f)));
+  });
+  const freqLevels = [...allFreqs].sort((a,b)=>a-b);
+
+  const maxSamples = Math.max(
+    ...Object.values(nFreq).flatMap(i => Object.values(i.dist||{})),
+    ...Object.values(aFreq).flatMap(i => Object.values(i.dist||{})),
+    1
+  );
+
+  const FreqBar = ({count, max, color}) => (
+    <div className="h-3 rounded-sm" style={{
+      width: `${Math.max((count/max*100).toFixed(1), 1)}%`,
+      background: color,
+      minWidth: count > 0 ? '2px' : '0',
+    }} />
+  );
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">📈 CPU 频率分布 (Trace)</h3>
+      </div>
+      <div className="p-4 overflow-x-auto">
+        {allCpus.map(cpu => {
+          const ni = nFreq[cpu] || {};
+          const ai = aFreq[cpu] || {};
+          return (
+            <div key={cpu} className="mb-4">
+              <div className="text-xs text-slate-400 font-semibold mb-2">
+                CPU{cpu}
+                {ni.avg_mhz ? <span className="ml-2 text-green-400">N: avg {ni.avg_mhz}MHz</span> : null}
+                {ai.avg_mhz ? <span className="ml-2 text-red-400">A: avg {ai.avg_mhz}MHz</span> : null}
+              </div>
+              <div className="space-y-1">
+                {freqLevels.map(f => {
+                  const nc = (ni.dist||{})[String(f)] || 0;
+                  const ac = (ai.dist||{})[String(f)] || 0;
+                  if (!nc && !ac) return null;
+                  return (
+                    <div key={f} className="flex items-center gap-2">
+                      <div className="text-xs font-mono text-slate-500 w-20 text-right shrink-0">{f} MHz</div>
+                      <div className="flex-1 flex flex-col gap-0.5">
+                        {nc > 0 && <FreqBar count={nc} max={maxSamples} color="#22c55e55" />}
+                        {ac > 0 && <FreqBar count={ac} max={maxSamples} color="#ef444455" />}
+                      </div>
+                      <div className="text-xs text-slate-600 w-20 shrink-0">
+                        {nc > 0 ? <span className="text-green-600">{nc}</span> : null}
+                        {nc > 0 && ac > 0 ? ' / ' : null}
+                        {ac > 0 ? <span className="text-red-600">{ac}</span> : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        <div className="flex gap-4 mt-3 text-xs text-slate-500">
+          <span><span className="inline-block w-3 h-2 bg-green-500/40 rounded-sm mr-1"></span>Normal</span>
+          <span><span className="inline-block w-3 h-2 bg-red-500/40 rounded-sm mr-1"></span>Abnormal</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── GpuFreqChart (Trace 专有) ─────────────────────────────────────────────
+function GpuFreqChart({ traceExtra }) {
+  const nFreq = traceExtra?.normal?.gpu_freq || {};
+  const aFreq = traceExtra?.abnormal?.gpu_freq || {};
+
+  const allGpus = [...new Set([...Object.keys(nFreq), ...Object.keys(aFreq)])].sort();
+  if (!allGpus.length) return null;
+
+  const allFreqs = new Set();
+  [...Object.values(nFreq), ...Object.values(aFreq)].forEach(info => {
+    Object.keys(info.dist || {}).forEach(f => allFreqs.add(Number(f)));
+  });
+  const freqLevels = [...allFreqs].sort((a,b)=>a-b);
+
+  const maxDur = Math.max(
+    ...Object.values(nFreq).flatMap(i => Object.values(i.dist||{})),
+    ...Object.values(aFreq).flatMap(i => Object.values(i.dist||{})),
+    1
+  );
+
+  const FreqBar = ({count, max, color}) => (
+    <div className="h-3 rounded-sm" style={{
+      width: `${Math.max((count/max*100).toFixed(1), 1)}%`,
+      background: color,
+      minWidth: count > 0 ? '2px' : '0',
+    }} />
+  );
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">🎮 GPU 频率分布 (Trace)</h3>
+      </div>
+      <div className="p-4 overflow-x-auto">
+        {allGpus.map(gpu => {
+          const ni = nFreq[gpu] || {};
+          const ai = aFreq[gpu] || {};
+          return (
+            <div key={gpu} className="mb-4">
+              <div className="text-xs text-slate-400 font-semibold mb-2">
+                GPU{gpu}
+                {ni.avg_mhz ? <span className="ml-2 text-green-400">N: avg {ni.avg_mhz}MHz</span> : null}
+                {ai.avg_mhz ? <span className="ml-2 text-red-400">A: avg {ai.avg_mhz}MHz</span> : null}
+                {ni.max_mhz || ai.max_mhz ? (
+                  <span className="ml-2 text-slate-500">
+                    peak {Math.max(ni.max_mhz||0, ai.max_mhz||0)}MHz
+                  </span>
+                ) : null}
+              </div>
+              <div className="space-y-1">
+                {freqLevels.map(f => {
+                  const nc = (ni.dist||{})[String(f)] || 0;
+                  const ac = (ai.dist||{})[String(f)] || 0;
+                  if (!nc && !ac) return null;
+                  const totalDur = Math.max(
+                    Object.values(ni.dist||{}).reduce((s,v)=>s+v,0),
+                    Object.values(ai.dist||{}).reduce((s,v)=>s+v,0),
+                    1
+                  );
+                  return (
+                    <div key={f} className="flex items-center gap-2">
+                      <div className="text-xs font-mono text-slate-500 w-20 text-right shrink-0">{f} MHz</div>
+                      <div className="flex-1 flex flex-col gap-0.5">
+                        {nc > 0 && <FreqBar count={nc} max={maxDur} color="#22c55e55" />}
+                        {ac > 0 && <FreqBar count={ac} max={maxDur} color="#ef444455" />}
+                      </div>
+                      <div className="text-xs text-slate-600 w-32 shrink-0">
+                        {nc > 0 ? <span className="text-green-600">{(nc/totalDur*100).toFixed(1)}%</span> : null}
+                        {nc > 0 && ac > 0 ? ' / ' : null}
+                        {ac > 0 ? <span className="text-red-600">{(ac/totalDur*100).toFixed(1)}%</span> : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        <div className="flex gap-4 mt-3 text-xs text-slate-500">
+          <span><span className="inline-block w-3 h-2 bg-green-500/40 rounded-sm mr-1"></span>Normal</span>
+          <span><span className="inline-block w-3 h-2 bg-red-500/40 rounded-sm mr-1"></span>Abnormal</span>
+          <span className="text-slate-600">柱宽 = 驻留时长占比</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── SuspendStats (Trace 专有) ─────────────────────────────────────────────
+function SuspendStats({ traceExtra }) {
+  const n = traceExtra?.normal;
+  const a = traceExtra?.abnormal;
+  if (!n && !a) return null;
+  if (!n?.suspend_count && !a?.suspend_count) return null;
+
+  const pct = (ms, dur) => dur > 0 ? (ms / (dur * 1000) * 100).toFixed(1) : '0';
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">😴 Suspend / Resume 统计 (Trace)</h3>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-x divide-slate-700">
+        {[['Normal', n, 'text-green-400'], ['Abnormal', a, 'text-red-400']].map(([label, d, cls]) => d ? (
+          <div key={label} className="p-4">
+            <div className={`${cls} text-xs font-semibold mb-3`}>{label}</div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                ['Suspend 次数', d.suspend_count || 0],
+                ['Suspend 时长', `${((d.total_suspend_ms||0)/1000).toFixed(1)}s`],
+                ['Suspend 占比', `${pct(d.total_suspend_ms||0, d.duration_s||1)}%`],
+              ].map(([k,v]) => (
+                <div key={k} className="bg-slate-900 rounded-lg p-2 text-center">
+                  <div className="text-sm font-bold text-white">{v}</div>
+                  <div className="text-xs text-slate-500">{k}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : <div key={label} className="p-4 text-slate-600 text-xs">无数据</div>)}
+      </div>
+    </div>
+  );
+}
+
+// ─── WakelockTable ────────────────────────────────────────────────────────────
+function WakelockTable({ wakelocks, analysisMode, scenario }) {
+  const nWl = wakelocks.normal?.slice(0,10) || [];
+  const aWl = wakelocks.abnormal?.slice(0,10) || [];
+  const isSingle = analysisMode === 'single';
+
+  const Row = ({w}) => w ? (
+    <tr className="border-t border-slate-800">
+      <td className="px-2 py-1.5 text-xs font-mono truncate max-w-xs" title={w.lock_name}>{w.lock_name}</td>
+      <td className="px-2 py-1.5 text-xs text-slate-400 truncate">{w.package}</td>
+      <td className="px-2 py-1.5 text-xs font-mono text-right">
+        <span className={w.total_hold_ms > 1800000 ? 'text-red-400' : w.total_hold_ms > 300000 ? 'text-yellow-400' : 'text-slate-300'}>
+          {w.total_hold_ms > 60000 ? `${(w.total_hold_ms/60000).toFixed(1)}min` : `${(w.total_hold_ms/1000).toFixed(1)}s`}
+        </span>
+      </td>
+      <td className="px-2 py-1.5 text-xs text-center">{w.count}</td>
+      <td className="px-2 py-1.5 text-xs text-center">{w.unreleased ? <span className="text-red-400">未释放</span> : '—'}</td>
+    </tr>
+  ) : <tr className="border-t border-slate-800"><td colSpan={5} className="px-2 py-1.5 text-xs text-slate-600">—</td></tr>;
+
+  const THead = () => (
+    <thead className="bg-slate-800/50">
+      <tr>
+        <th className="px-2 py-2 text-left text-xs text-slate-500">Lock 名称</th>
+        <th className="px-2 py-2 text-left text-xs text-slate-500">Package</th>
+        <th className="px-2 py-2 text-right text-xs text-slate-500">持锁时长</th>
+        <th className="px-2 py-2 text-center text-xs text-slate-500">次数</th>
+        <th className="px-2 py-2 text-center text-xs text-slate-500">状态</th>
+      </tr>
+    </thead>
+  );
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <div className="flex items-center gap-3 flex-wrap">
+          <h3 className="font-semibold text-sm">🔒 Wakelock 持锁对比 (Top 10)</h3>
+          {scenario && /亮屏|screen.?on/i.test(scenario) && (
+            <span className="text-xs text-slate-500 bg-slate-800 px-2 py-0.5 rounded">
+              💡 亮屏场景下 Partial Wakelock 影响较小，关注 CPU / 放电率指标
+            </span>
+          )}
+        </div>
+      </div>
+      <div className={`grid grid-cols-1 ${isSingle ? '' : 'md:grid-cols-2 divide-x divide-slate-700'}`}>
+        {!isSingle && (
+          <div>
+            <div className="px-3 py-2 text-green-400 text-xs font-semibold border-b border-slate-800">Normal</div>
+            <div className="overflow-x-auto"><table className="w-full"><THead/><tbody>{nWl.map((w,i)=><Row key={i} w={w}/>)}</tbody></table></div>
+          </div>
+        )}
+        <div>
+          <div className={`px-3 py-2 ${isSingle?'text-indigo-400':'text-red-400'} text-xs font-semibold border-b border-slate-800`}>
+            {isSingle ? '分析' : 'Abnormal'}
+          </div>
+          <div className="overflow-x-auto"><table className="w-full"><THead/><tbody>{aWl.map((w,i)=><Row key={i} w={w}/>)}</tbody></table></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PowerByUidChart ──────────────────────────────────────────────────────────
+function PowerByUidChart({ powerByUid, analysisMode }) {
+  const nUid = (powerByUid.normal || []).slice(0, 10);
+  const aUid = (powerByUid.abnormal || []).slice(0, 10);
+  if (!nUid.length && !aUid.length) return null;
+  const isSingle = analysisMode === 'single';
+
+  const maxMah = Math.max(...nUid.map(u=>u.mah), ...aUid.map(u=>u.mah), 1);
+
+  const UidBar = ({uid, pkg, mah, color}) => {
+    const label = pkg || uid;
+    const sub = pkg ? `UID ${uid}` : null;
+    return (
+      <div className="flex items-center gap-2 mb-2.5">
+        <div className="w-40 min-w-0 text-right shrink-0">
+          <div className="text-xs truncate" style={{color}} title={label}>{label}</div>
+          {sub && <div className="text-xs text-slate-600 truncate">{sub}</div>}
+        </div>
+        <div className="flex-1 h-3 bg-slate-800 rounded-full overflow-hidden">
+          <div className="h-full rounded-full" style={{width:`${(mah/maxMah*100).toFixed(1)}%`, background:color}} />
+        </div>
+        <div className="w-20 text-xs font-mono text-right shrink-0" style={{color}}>{mah.toFixed(2)} mAh</div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">⚡ 各 UID 耗电量 (Top 10)</h3>
+      </div>
+      <div className={`grid grid-cols-1 ${isSingle ? '' : 'md:grid-cols-2'} gap-6 p-4`}>
+        {!isSingle && (
+          <div>
+            <div className="text-green-400 text-xs font-semibold mb-3">Normal</div>
+            {nUid.map((u,i)=><UidBar key={i} uid={u.uid} pkg={u.package} mah={u.mah} color="#22c55e"/>)}
+          </div>
+        )}
+        <div>
+          <div className={`${isSingle?'text-indigo-400':'text-red-400'} text-xs font-semibold mb-3`}>
+            {isSingle ? '分析' : 'Abnormal'}
+          </div>
+          {aUid.map((u,i)=><UidBar key={i} uid={u.uid} pkg={u.package} mah={u.mah} color={isSingle?"#6366f1":"#ef4444"}/>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── ErrorsPanel ──────────────────────────────────────────────────────────────
+function ErrorsPanel({ errors, analysisMode }) {
+  const ne = errors.normal || {};
+  const ae = errors.abnormal || {};
+  const isSingle = analysisMode === 'single';
+
+  // 如果全是 0 则不显示
+  const hasData = ae.proc_died_count > 0 || ae.anr_count > 0 || ae.crash_loops?.length > 0
+    || ne.proc_died_count > 0 || ne.anr_count > 0;
+  if (!hasData) return null;
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-slate-700">
+        <h3 className="font-semibold text-sm">💥 崩溃 / ANR 分析</h3>
+      </div>
+      <div className={`grid grid-cols-1 ${isSingle ? '' : 'md:grid-cols-2 divide-x divide-slate-700'}`}>
+        {(isSingle ? [['分析', ae, 'text-indigo-400']] : [['Normal', ne, 'text-green-400'], ['Abnormal', ae, 'text-red-400']])
+          .map(([label, e, cls])=>(
+          <div key={label} className="p-4">
+            <div className={`${cls} text-xs font-semibold mb-3`}>{label}</div>
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {[['崩溃次数', e.proc_died_count||0], ['ANR', e.anr_count||0], ['Crash Loop', e.crash_loops?.length||0]].map(([k,v])=>(
+                <div key={k} className="bg-slate-900 rounded-lg p-2 text-center">
+                  <div className="text-lg font-bold text-white">{v}</div>
+                  <div className="text-xs text-slate-500">{k}</div>
+                </div>
+              ))}
+            </div>
+            {e.crash_loops?.length > 0 && (
+              <div>
+                <div className="text-xs text-slate-500 mb-2">Crash Loop 进程:</div>
+                {e.crash_loops.slice(0,5).map((cl,i)=>(
+                  <div key={i} className="flex justify-between text-xs mb-1">
+                    <span className="text-orange-400 truncate mr-2">{cl.process}</span>
+                    <span className="text-slate-400 shrink-0">{cl.total_deaths}次 / {cl.deaths_per_hour}/h</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {e.top_dying?.length > 0 && (
+              <div className="mt-3">
+                <div className="text-xs text-slate-500 mb-2">Top 崩溃进程:</div>
+                {e.top_dying.slice(0,5).map((p,i)=>(
+                  <div key={i} className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-300 truncate mr-2">{p.process}</span>
+                    <span className="text-slate-400 shrink-0">{p.count}次</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── FeedbackPanel ───────────────────────────────────────────────────────────
+const FEEDBACK_TAGS = [
+  { id: 'miss_anomaly',    label: '漏报异常' },
+  { id: 'false_anomaly',   label: '误报异常' },
+  { id: 'wrong_severity',  label: '严重度不准' },
+  { id: 'missing_metric',  label: '缺少关键指标' },
+  { id: 'parse_error',     label: '解析错误/数据异常' },
+  { id: 'trace_support',   label: 'Trace 支持不足' },
+  { id: 'ui_issue',        label: '界面显示问题' },
+  { id: 'other',           label: '其他' },
+];
+
+function FeedbackPanel({ jobId, analysisMode, anomalies }) {
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [tags, setTags] = useState([]);
+  const [comment, setComment] = useState('');
+  const [anomalyIds, setAnomalyIds] = useState([]);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  const toggleTag = (id) => setTags(t => t.includes(id) ? t.filter(x=>x!==id) : [...t, id]);
+  const toggleAnomaly = (id) => setAnomalyIds(t => t.includes(id) ? t.filter(x=>x!==id) : [...t, id]);
+
+  const handleSubmit = async () => {
+    if (!rating) return;
+    setSubmitting(true);
+    try {
+      await fetch('/api/feedback', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ job_id: jobId, rating, tags, comment, analysis_mode: analysisMode, anomaly_ids: anomalyIds }),
+      });
+      setSubmitted(true);
+    } catch(e) {
+      alert('提交失败: ' + e.message);
+    }
+    setSubmitting(false);
+  };
+
+  if (submitted) {
+    return (
+      <div className="card rounded-xl p-5 mb-6 flex items-center gap-3 border-green-800/40">
+        <span className="text-2xl">✅</span>
+        <div>
+          <div className="font-semibold text-sm text-green-400">感谢反馈！</div>
+          <div className="text-xs text-slate-500 mt-0.5">您的意见将帮助改进分析能力。</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card rounded-xl overflow-hidden mb-6">
+      {/* 标题栏（可折叠）*/}
+      <div
+        className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-white/5"
+        onClick={() => setExpanded(e => !e)}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-base">💬</span>
+          <span className="font-semibold text-sm">分析反馈</span>
+          <span className="text-xs text-slate-500">— 帮助改进分析精度</span>
+        </div>
+        <span className="text-slate-500 text-xs">{expanded ? '▲' : '▼'}</span>
+      </div>
+
+      {expanded && (
+        <div className="px-5 pb-5 space-y-4">
+          {/* 星级评分 */}
+          <div>
+            <div className="text-xs text-slate-400 mb-2">整体分析质量</div>
+            <div className="flex gap-1">
+              {[1,2,3,4,5].map(s => (
+                <button key={s} className="star-btn"
+                  onMouseEnter={() => setHover(s)}
+                  onMouseLeave={() => setHover(0)}
+                  onClick={() => setRating(s)}>
+                  <span style={{color: s <= (hover||rating) ? '#f59e0b' : '#3d4966'}}>★</span>
+                </button>
+              ))}
+              {rating > 0 && (
+                <span className="ml-2 text-xs text-slate-400 self-center">
+                  {['','很差','较差','一般','较好','很好'][rating]}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 问题标签 */}
+          <div>
+            <div className="text-xs text-slate-400 mb-2">存在哪些不足？（可多选）</div>
+            <div className="flex flex-wrap gap-2">
+              {FEEDBACK_TAGS.map(t => (
+                <button key={t.id} className={`tag-btn ${tags.includes(t.id)?'active':''}`}
+                  onClick={() => toggleTag(t.id)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 误报异常标注（仅当有 anomalies 时显示）*/}
+          {anomalies.length > 0 && (tags.includes('false_anomaly') || tags.includes('wrong_severity')) && (
+            <div>
+              <div className="text-xs text-slate-400 mb-2">标记误判的异常条目</div>
+              <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1">
+                {anomalies.map((a, i) => (
+                  <label key={i} className="flex items-center gap-2 cursor-pointer group">
+                    <input type="checkbox"
+                      checked={anomalyIds.includes(a.id)}
+                      onChange={() => toggleAnomaly(a.id)}
+                      className="accent-yellow-500"
+                    />
+                    <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${SEV_BADGE[a.severity]||''}`}>
+                      {a.severity?.toUpperCase()}
+                    </span>
+                    <span className="text-xs text-slate-300 group-hover:text-white">{a.title}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 自由文字 */}
+          <div>
+            <div className="text-xs text-slate-400 mb-2">补充说明（可选）</div>
+            <textarea
+              value={comment}
+              onChange={e => setComment(e.target.value)}
+              placeholder="描述具体问题，例如：某个 wakelock 的持锁时长计算有误、漏掉了某个高耗电进程…"
+              maxLength={1000}
+              rows={3}
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300 placeholder-slate-600 resize-none focus:outline-none focus:border-indigo-500"
+            />
+            <div className="text-right text-xs text-slate-600 mt-0.5">{comment.length}/1000</div>
+          </div>
+
+          <button
+            disabled={!rating || submitting}
+            onClick={handleSubmit}
+            className="px-6 py-2 rounded-lg text-sm font-semibold transition-all"
+            style={{
+              background: rating ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : '#2d3452',
+              color: rating ? 'white' : '#64748b',
+              cursor: rating ? 'pointer' : 'not-allowed',
+            }}
+          >
+            {submitting ? '提交中…' : '提交反馈'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Pt5Panel ────────────────────────────────────────────────────────────────
+function Pt5Panel({ pt5, analysisMode }) {
+  const n = pt5?.normal || {};
+  const a = pt5?.abnormal || {};
+  const isDual = analysisMode === 'dual' && (n.avg_ma || a.avg_ma);
+
+  const MetricRow = ({ label, nVal, aVal, unit = 'mA' }) => {
+    if (!nVal && !aVal) return null;
+    const delta = nVal && aVal ? ((aVal - nVal) / nVal * 100) : null;
+    const sev = delta !== null ? (Math.abs(delta) > 50 ? 'text-red-400' : Math.abs(delta) > 20 ? 'text-yellow-400' : 'text-green-400') : '';
+    return (
+      <tr className="border-b border-slate-800">
+        <td className="py-2 pr-4 text-slate-400 text-xs">{label}</td>
+        <td className="py-2 pr-4 text-sm text-green-300">{nVal ? `${nVal.toFixed(1)} ${unit}` : '—'}</td>
+        {isDual && <td className="py-2 pr-4 text-sm text-red-300">{aVal ? `${aVal.toFixed(1)} ${unit}` : '—'}</td>}
+        {isDual && delta !== null && (
+          <td className={`py-2 text-xs font-semibold ${sev}`}>
+            {delta >= 0 ? '+' : ''}{delta.toFixed(0)}%
+          </td>
+        )}
+      </tr>
+    );
+  };
+
+  const data = isDual ? a : n;
+  const dist = data.distribution || {};
+
+  return (
+    <div className="card rounded-xl p-5 mt-6">
+      <h3 className="font-semibold text-sm mb-4">⚡ Power Monitor 电流分析</h3>
+      <div className="overflow-x-auto mb-4">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="text-xs text-slate-500 border-b border-slate-700">
+              <th className="pb-2 pr-4">指标</th>
+              <th className="pb-2 pr-4 text-green-400">正常</th>
+              {isDual && <th className="pb-2 pr-4 text-red-400">异常</th>}
+              {isDual && <th className="pb-2">差异</th>}
+            </tr>
+          </thead>
+          <tbody>
+            <MetricRow label="平均电流"    nVal={n.avg_ma}      aVal={a.avg_ma} />
+            <MetricRow label="基底电流 P10" nVal={n.baseline_ma}  aVal={a.baseline_ma} />
+            <MetricRow label="中位数电流"   nVal={n.median_ma}   aVal={a.median_ma} />
+            <MetricRow label="P90 电流"    nVal={n.p90_ma}      aVal={a.p90_ma} />
+            <MetricRow label="P99 电流"    nVal={n.p99_ma}      aVal={a.p99_ma} />
+            <MetricRow label="峰值电流"    nVal={n.peak_ma}     aVal={a.peak_ma} />
+            <tr className="border-b border-slate-800">
+              <td className="py-2 pr-4 text-slate-400 text-xs">尖峰次数</td>
+              <td className="py-2 pr-4 text-sm text-green-300">{n.spike_count ?? '—'}</td>
+              {isDual && <td className="py-2 pr-4 text-sm text-red-300">{a.spike_count ?? '—'}</td>}
+              {isDual && <td className="py-2 text-xs"></td>}
+            </tr>
+            <tr className="border-b border-slate-800">
+              <td className="py-2 pr-4 text-slate-400 text-xs">毛刺次数</td>
+              <td className="py-2 pr-4 text-sm text-green-300">{n.glitch_count ?? '—'}</td>
+              {isDual && <td className="py-2 pr-4 text-sm text-red-300">{a.glitch_count ?? '—'}</td>}
+              {isDual && <td className="py-2 text-xs"></td>}
+            </tr>
+            <tr>
+              <td className="py-2 pr-4 text-slate-400 text-xs">录制时长</td>
+              <td className="py-2 pr-4 text-sm text-green-300">{n.metadata?.duration_s ? `${(n.metadata.duration_s/60).toFixed(1)} min` : '—'}</td>
+              {isDual && <td className="py-2 pr-4 text-sm text-red-300">{a.metadata?.duration_s ? `${(a.metadata.duration_s/60).toFixed(1)} min` : '—'}</td>}
+              {isDual && <td className="py-2 text-xs"></td>}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* 电流分布 */}
+      {Object.keys(dist).length > 0 && (
+        <div>
+          <div className="text-xs text-slate-500 mb-2">电流分布（{isDual ? '异常侧' : ''}mA 区间占比）</div>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(dist).map(([range, pct]) => (
+              <div key={range} className="text-xs bg-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400">{range} mA: </span>
+                <span className="text-yellow-400 font-semibold">{pct}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 尖峰列表 */}
+      {data.spikes && data.spikes.length > 0 && (
+        <div className="mt-4">
+          <div className="text-xs text-slate-500 mb-2">Top 尖峰事件（{isDual ? '异常侧' : ''}，最多显示10个）</div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {data.spikes.slice(0, 10).map((s, i) => (
+              <div key={i} className="text-xs bg-red-900/20 border border-red-800/30 rounded px-2 py-1">
+                <div className="text-red-400 font-semibold">{s.peak_ma.toFixed(0)} mA</div>
+                <div className="text-slate-500">{s.t_start_s.toFixed(1)}s  {s.duration_ms.toFixed(0)}ms</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QualityPanel({ quality, learning }) {
+  if (!quality && !learning) return null;
+  const level = quality?.level || 'medium';
+  const levelText = {high:'高', medium:'中', low:'低'}[level] || level;
+  const levelColor = {high:'text-green-600', medium:'text-amber-600', low:'text-red-600'}[level] || 'text-slate-500';
+  const warnings = quality?.warnings || [];
+  const notes = learning?.notes || [];
+  return (
+    <div className="card rounded-xl p-5 mt-6">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="font-semibold text-sm">分析质量与历史学习</h3>
+        <span className={`text-xs font-semibold ${levelColor}`}>置信度 {levelText} · {quality?.score ?? '—'}/100</span>
+      </div>
+      {quality?.reasons?.map((text, i) => <div key={`reason-${i}`} className="text-xs text-slate-500 mb-1">{text}</div>)}
+      {warnings.length > 0 && (
+        <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200">
+          <div className="text-xs font-semibold text-amber-700 mb-1">采集质量提示</div>
+          {warnings.map((text, i) => <div key={`warning-${i}`} className="text-xs text-amber-700 mb-1">{text}</div>)}
+        </div>
+      )}
+      {notes.length > 0 && (
+        <div className="mt-3 p-3 rounded-lg bg-blue-50 border border-blue-200">
+          <div className="text-xs font-semibold text-blue-700 mb-1">分析流程提示</div>
+          {notes.map((text, i) => <div key={`note-${i}`} className="text-xs text-blue-700 mb-1">{text}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── ResultView ───────────────────────────────────────────────────────────────
+function BatteryHistorianView({ result, onReset, onHistory }) {
+  const signals = result.device_signals || { normal: {}, abnormal: {} };
+  const metadata = result.metadata || {};
+
+  return (
+    <div className="min-h-screen">
+      <div className="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="text-xl shrink-0">🔋</span>
+          <span className="font-semibold shrink-0">Battery Historian</span>
+          <span className="text-xs text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded shrink-0">独立信号解析</span>
+        </div>
+        <div className="flex gap-2 shrink-0 ml-4">
+          <button onClick={onHistory}
+            className="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-slate-800 transition-colors">
+            🗂 历史
+          </button>
+          <button onClick={onReset}
+            className="px-4 py-1.5 rounded-lg text-sm border border-slate-700 hover:bg-slate-800 transition-colors">
+            ↩ 重新上传
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <MetadataBar metadata={metadata} />
+        <div className="card rounded-xl p-4 mb-6 border-cyan-900/50">
+          <div className="text-sm font-semibold text-cyan-300">Battery Historian 结果</div>
+          <div className="text-xs text-slate-500 mt-1">
+            此页面只展示设备显示、音频和电池容量信号，不参与功耗异常对比。
+          </div>
+        </div>
+        <DeviceSignalsPanel signals={signals} analysisMode="single" />
+      </div>
+    </div>
+  );
+}
+
+function FeedbackAnalyzerFeedback({ result, jobId }) {
+  const analysis = result.feedback_analysis || {};
+  const evidence = analysis.evidence || [];
+  const [outcome, setOutcome] = useState('');
+  const [accepted, setAccepted] = useState([]);
+  const [rejected, setRejected] = useState([]);
+  const [comment, setComment] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const toggle = (setter, id) => setter(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+  const submit = async () => {
+    if (!outcome || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch('/api/feedback-analysis/feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          job_id: jobId,
+          history_id: result.history_id,
+          category: analysis.category || 'general',
+          outcome,
+          comment,
+          accepted_evidence_ids: accepted,
+          rejected_evidence_ids: rejected,
+          strategy_version: analysis.strategy?.version || 1,
+        }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      setSubmitted(true);
+    } catch (error) {
+      alert('提交反馈失败: ' + error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (submitted) {
+    return <div className="card rounded-xl p-5 mt-6 border-green-200">
+      <div className="font-semibold text-sm text-green-600">反馈已记录</div>
+      <div className="text-xs text-slate-500 mt-1">后续同类问题会在样本达到门槛后调整规则权重。</div>
+    </div>;
+  }
+
+  return <div className="card rounded-xl p-5 mt-6">
+    <div className="flex items-center justify-between gap-3 mb-3">
+      <div>
+        <div className="font-semibold text-sm">校正本次分析</div>
+        <div className="text-xs text-slate-500 mt-1">请选择最终判断，并标记哪些证据支持或不支持该判断。</div>
+      </div>
+      <span className="text-xs text-slate-500">策略 v{analysis.strategy?.version || 1}</span>
+    </div>
+    <div className="flex flex-wrap gap-2 mb-4">
+      {[
+        ['confirmed_issue', '确认有功耗问题'],
+        ['no_issue', '确认没有功耗问题'],
+        ['insufficient_data', '证据不足'],
+      ].map(([id, label]) => <button key={id} onClick={() => setOutcome(id)}
+        className={`px-3 py-2 rounded-lg text-xs border ${outcome === id ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-700 hover:bg-slate-800'}`}>
+        {label}
+      </button>)}
+    </div>
+    <div className="space-y-2 max-h-64 overflow-y-auto">
+      {evidence.map(item => <div key={item.id} className="flex items-start gap-2 text-xs">
+        <span className={`mt-0.5 px-1.5 py-0.5 rounded ${item.direction === 'supports_issue' ? 'bg-red-50 text-red-600' : item.direction === 'against_issue' ? 'bg-green-50 text-green-600' : 'bg-slate-100 text-slate-500'}`}>
+          {item.direction === 'supports_issue' ? '支持' : item.direction === 'against_issue' ? '反向' : '背景'}
+        </span>
+        <span className="font-semibold min-w-0 flex-1">{item.title}</span>
+        <label className="text-green-600 shrink-0"><input type="checkbox" checked={accepted.includes(item.id)} onChange={() => toggle(setAccepted, item.id)} /> 支持</label>
+        <label className="text-red-600 shrink-0"><input type="checkbox" checked={rejected.includes(item.id)} onChange={() => toggle(setRejected, item.id)} /> 不支持</label>
+      </div>)}
+    </div>
+    <textarea value={comment} onChange={event => setComment(event.target.value)} maxLength={1000} rows={3}
+      placeholder="补充真实结论、遗漏证据或误判原因（可选）"
+      className="w-full mt-4 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300 placeholder-slate-600 resize-none focus:outline-none focus:border-indigo-500" />
+    <button disabled={!outcome || saving} onClick={submit}
+      className="mt-3 px-5 py-2 rounded-lg text-sm font-semibold text-white"
+      style={{background: outcome ? '#1976d2' : '#b7c9df', cursor: outcome ? 'pointer' : 'not-allowed'}}>
+      {saving ? '提交中…' : '提交校正'}
+    </button>
+  </div>;
+}
+
+function FeedbackResultView({ result, jobId, onReset, onHistory }) {
+  const analysis = result.feedback_analysis || {};
+  const metadata = result.metadata || {};
+  const diagnosis = analysis.diagnosis || {};
+  const phenomenon = diagnosis.phenomenon || {};
+  const timeWindow = phenomenon.time_window || {};
+  const batteryStats = phenomenon.battery_stats || {};
+  const rootCauses = diagnosis.root_causes || [];
+  const counterEvidence = diagnosis.counter_evidence || [];
+  const dataGaps = diagnosis.data_gaps || [];
+  const verdictColor = analysis.verdict === 'confirmed_issue' ? 'text-red-600' : analysis.verdict === 'no_issue' ? 'text-green-600' : 'text-amber-600';
+  const statusStyle = status => status === '已证实' ? 'bg-red-50 text-red-700' : status?.includes('高度相关') ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600';
+  const directionLabel = direction => direction === 'supports_issue' ? '支持问题' : direction === 'against_issue' ? '反向证据' : '背景线索';
+  const formatDuration = seconds => {
+    const value = Math.max(0, Math.round(Number(seconds || 0)));
+    const hours = Math.floor(value / 3600);
+    const minutes = Math.floor((value % 3600) / 60);
+    const secs = value % 60;
+    return hours ? `${hours}小时${minutes}分` : minutes ? `${minutes}分${secs}秒` : `${secs}秒`;
+  };
+  return <div className="min-h-screen">
+    <div className="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-6 py-3 flex items-center justify-between">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="text-xl shrink-0">💬</span>
+        <span className="font-semibold shrink-0">用户反馈分析 — 诊断报告</span>
+          <span className="text-xs text-indigo-400 bg-indigo-900/30 px-2 py-0.5 rounded shrink-0">{analysis.category_label || analysis.category || '通用功耗'}</span>
+      </div>
+      <div className="flex gap-2 shrink-0 ml-4">
+        <button onClick={onHistory} className="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-slate-800">🗂 历史</button>
+        <button onClick={onReset} className="px-4 py-1.5 rounded-lg text-sm border border-slate-700 hover:bg-slate-800">← 重新分析</button>
+      </div>
+    </div>
+
+    <div className="max-w-5xl mx-auto px-4 py-6">
+      <div className="card rounded-xl p-5">
+        <div className="text-xs text-slate-500 mb-2">用户描述</div>
+        <div className="text-sm leading-6">{analysis.question_interpretation?.description || metadata.scenario || '—'}</div>
+      </div>
+      <div className="card rounded-xl p-5 mt-5 border-l-4 border-blue-500">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div className="font-semibold text-sm">现象量化</div>
+          {diagnosis.report_end && <div className="text-xs text-slate-500">报告结束 {diagnosis.report_end}</div>}
+        </div>
+        <div className="text-sm leading-6 text-slate-700">{phenomenon.summary || '当前日志没有形成可计量的连续电量时间窗。'}</div>
+        {(timeWindow.start || batteryStats.screen_off_realtime_secs) && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+          <div className="bg-slate-50 rounded-lg p-3"><div className="text-xs text-slate-500">库仑计掉电</div><div className="font-semibold mt-1">{timeWindow.drop_mah ? `${Number(timeWindow.drop_mah).toFixed(0)} mAh` : '—'}</div></div>
+          <div className="bg-slate-50 rounded-lg p-3"><div className="text-xs text-slate-500">库仑计均流</div><div className="font-semibold mt-1">{timeWindow.average_current_ma ? `${Number(timeWindow.average_current_ma).toFixed(0)} mA` : '—'}</div></div>
+          <div className="bg-slate-50 rounded-lg p-3"><div className="text-xs text-slate-500">灭屏模型放电</div><div className="font-semibold mt-1">{batteryStats.screen_off_discharge_mah ? `${Number(batteryStats.screen_off_discharge_mah).toFixed(0)} mAh` : '—'}</div></div>
+          <div className="bg-slate-50 rounded-lg p-3"><div className="text-xs text-slate-500">灭屏 realtime / uptime</div><div className="font-semibold mt-1">{batteryStats.screen_off_realtime_secs ? `${formatDuration(batteryStats.screen_off_realtime_secs)} / ${formatDuration(batteryStats.screen_off_uptime_secs)}` : '—'}</div></div>
+        </div>}
+        {timeWindow.start && <div className="text-xs text-slate-500 mt-3">时间窗：{timeWindow.start} → {timeWindow.end}，约 {formatDuration(timeWindow.duration_secs)}；电量起止 {timeWindow.start_charge} → {timeWindow.end_charge}。</div>}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+        <div className="card rounded-xl p-5"><div className="text-xs text-slate-500">结论</div><div className={`text-xl font-bold mt-2 ${verdictColor}`}>{analysis.verdict_label || '证据不足'}</div></div>
+        <div className="card rounded-xl p-5"><div className="text-xs text-slate-500">置信度</div><div className="text-xl font-bold mt-2">{Math.round((analysis.confidence || 0) * 100)}%</div></div>
+        <div className="card rounded-xl p-5"><div className="text-xs text-slate-500">问题类型</div><div className="text-xl font-bold mt-2">{analysis.category_label || analysis.category || '通用功耗'}</div></div>
+      </div>
+
+      <div className="card rounded-xl p-5 mt-5 border-l-4 border-red-500">
+        <div className="font-semibold text-sm mb-2">根因结论</div>
+        <div className="text-sm leading-6 text-slate-700">{diagnosis.conclusion || '当前没有形成可验证的具体根因。'}</div>
+        <div className="space-y-3 mt-4">
+          {rootCauses.length ? rootCauses.map(cause => <div key={`${cause.rank}-${cause.title}`} className="border-t border-slate-200 pt-3 first:border-0 first:pt-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-500">#{cause.rank}</span>
+              <span className="text-sm font-semibold">{cause.title}</span>
+              <span className={`text-xs px-2 py-0.5 rounded ${statusStyle(cause.status)}`}>{cause.status}</span>
+              {cause.confidence && <span className="text-xs text-slate-500">置信度 {cause.confidence}</span>}
+            </div>
+            <div className="text-sm text-slate-600 mt-1">{cause.conclusion}</div>
+            {cause.quantified_impact && <div className="text-xs text-slate-500 mt-1">量化：{cause.quantified_impact}</div>}
+            {cause.timeline && <div className="text-xs text-slate-500 mt-1">时间线：{cause.timeline}</div>}
+            {cause.limitation && <div className="text-xs text-amber-700 mt-1">边界：{cause.limitation}</div>}
+          </div>) : <div className="text-sm text-slate-500">当前没有足够证据形成根因候选。</div>}
+        </div>
+      </div>
+
+      <div className="card rounded-xl p-5 mt-5">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="font-semibold text-sm">证据链</div>
+          <div className="text-xs text-slate-500">已证实与线索分开显示</div>
+        </div>
+        <div className="space-y-3">
+          {(analysis.evidence || []).map(item => <div key={item.id} className="border-b border-slate-200 pb-3 last:border-0 last:pb-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`text-xs font-bold px-2 py-0.5 rounded ${item.direction === 'supports_issue' ? 'badge-critical' : item.direction === 'against_issue' ? 'badge-ok' : 'badge-low'}`}>{directionLabel(item.direction)}</span>
+              <span className="text-sm font-semibold">{item.title}</span>
+              <span className="text-xs text-slate-500">{item.severity || 'context'} · 权重 {item.impact}</span>
+            </div>
+            <div className="text-sm text-slate-600 mt-1">{item.summary}</div>
+            {item.details && <div className="text-xs text-slate-500 mt-1">{item.details}</div>}
+          </div>)}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+        <div className="card rounded-xl p-5"><div className="font-semibold text-sm mb-3">反证与未解释</div>{counterEvidence.length ? counterEvidence.map((item, index) => <div key={index} className="text-sm text-slate-600 mb-2">• {item}</div>) : <div className="text-sm text-slate-500">当前没有额外反证，但并不代表所有功耗贡献已拆分。</div>}</div>
+        <div className="card rounded-xl p-5"><div className="font-semibold text-sm mb-3">数据缺口</div>{dataGaps.length ? dataGaps.map((item, index) => <div key={index} className="text-sm text-slate-600 mb-2">• {item}</div>) : <div className="text-sm text-slate-500">未发现明确数据缺口。</div>}</div>
+      </div>
+      <div className="card rounded-xl p-5 mt-5"><div className="font-semibold text-sm mb-3">下一步建议</div>{(analysis.next_steps || []).map((item, index) => <div key={index} className="text-sm text-slate-600 mb-2">{index + 1}. {item}</div>)}</div>
+
+      <QualityPanel quality={result.quality} learning={result.learning} />
+      <FeedbackAnalyzerFeedback result={result} jobId={jobId} />
+    </div>
+  </div>;
+}
+
+function HistoryView({ onBack, onOpen }) {
+  const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch(`/api/history?limit=100&query=${encodeURIComponent(query)}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      setItems(data.items || []); setTotal(data.total || 0);
+    } catch (e) {
+      setError(`历史记录加载失败：${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openItem = async (item) => {
+    try {
+      const response = await fetch(`/api/history/${item.history_id}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const detail = await response.json();
+      if (!detail.result) throw new Error('该历史记录没有可恢复的报告');
+      onOpen(detail.result, detail.job_id);
+    } catch (e) {
+      setError(`打开历史记录失败：${e.message}`);
+    }
+  };
+
+  const removeItem = async (event, item) => {
+    event.stopPropagation();
+    if (!window.confirm(`删除这条分析记录？\n${item.normal_filename || item.scenario || item.history_id}`)) return;
+    const response = await fetch(`/api/history/${item.history_id}`, {method:'DELETE'});
+    if (response.ok) load();
+    else setError(`删除失败：HTTP ${response.status}`);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <div className="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-xl">🗂</span>
+          <span className="font-semibold">历史分析</span>
+          <span className="text-xs text-slate-500">共 {total} 条</span>
+        </div>
+        <button onClick={onBack}
+          className="px-4 py-1.5 rounded-lg text-sm border border-slate-700 hover:bg-slate-800 transition-colors">
+          ← 返回上传
+        </button>
+      </div>
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="flex gap-2 mb-4">
+          <input value={query} onChange={e=>setQuery(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter') load();}}
+            placeholder="搜索场景、文件名或分析模式"
+            className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          <button onClick={load} className="px-4 py-2 rounded-lg text-xs border border-slate-700 hover:bg-slate-800">刷新</button>
+        </div>
+        {error && <div className="text-sm text-red-500 mb-3">{error}</div>}
+        {loading ? <div className="text-sm text-slate-500 py-12 text-center">加载中…</div> : items.length === 0 ? (
+          <div className="card rounded-xl p-12 text-center text-sm text-slate-500">暂无历史分析记录</div>
+        ) : (
+          <div className="space-y-3">
+            {items.map(item => (
+              <div key={item.history_id} onClick={()=>openItem(item)}
+                className="card rounded-xl p-4 cursor-pointer hover:border-blue-400 transition-colors">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm">{item.scenario || '未命名场景'}</span>
+                      <span className="text-xs text-indigo-600">{MODE_LABELS[item.analysis_mode] || item.analysis_mode || '分析'}</span>
+                      {item.quality_level && <span className={`text-xs ${item.quality_level === 'low' ? 'text-red-600' : item.quality_level === 'medium' ? 'text-amber-600' : 'text-green-600'}`}>质量 {item.quality_level}</span>}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-2 truncate">Normal: {item.normal_filename || '—'}</div>
+                    {item.abnormal_filename && <div className="text-xs text-slate-500 mt-1 truncate">Abnormal: {item.abnormal_filename}</div>}
+                    <div className="text-xs text-slate-400 mt-2">{new Date(item.created_at).toLocaleString()} · 异常 {item.anomaly_count}</div>
+                  </div>
+                  <button onClick={event=>removeItem(event,item)} title="删除历史记录"
+                    className="text-slate-400 hover:text-red-500 text-sm shrink-0">🗑</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ResultView({ result, jobId, onReset, onHistory }) {
+  const analysisMode = result.metadata?.analysis_mode || 'bugreport_vs_bugreport';
+  const scenario = result.metadata?.scenario || '';
+  if (analysisMode === 'feedback_analyzer') {
+    return <FeedbackResultView result={result} jobId={jobId} onReset={onReset} onHistory={onHistory} />;
+  }
+  if (analysisMode === 'battery_historian') {
+    return <BatteryHistorianView result={result} onReset={onReset} onHistory={onHistory} />;
+  }
+  const hasTrace = (result.trace_extra?.normal || result.trace_extra?.abnormal);
+  const hasPt5   = (result.pt5?.normal || result.pt5?.abnormal);
+
+  return (
+    <div className="min-h-screen">
+      {/* TopBar */}
+      <div className="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="text-xl shrink-0">⚡</span>
+          <span className="font-semibold shrink-0">Power Analyzer — 分析报告</span>
+          <span className="text-xs text-indigo-400 bg-indigo-900/30 px-2 py-0.5 rounded shrink-0">
+            {MODE_LABELS[analysisMode] || analysisMode}
+          </span>
+          {scenario && (
+            <span className="text-xs text-amber-400 bg-amber-900/20 px-2 py-0.5 rounded truncate max-w-xs" title={scenario}>
+              {scenario}
+            </span>
+          )}
+        </div>
+        <div className="flex gap-2 shrink-0 ml-4">
+          <button onClick={onHistory}
+            className="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-slate-800 transition-colors">
+            🗂 历史
+          </button>
+          <button onClick={onReset}
+            className="px-4 py-1.5 rounded-lg text-sm border border-slate-700 hover:bg-slate-800 transition-colors">
+            ← 重新上传
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <MetadataBar metadata={result.metadata} />
+        <SummaryCards summary={result.summary} anomalies={result.anomalies} analysisMode={analysisMode} />
+        <QualityPanel quality={result.quality} learning={result.learning} />
+        <DeviceSignalsPanel signals={result.device_signals} analysisMode={analysisMode} />
+        <AnomalyList anomalies={result.anomalies} />
+        <DiffTable diffTable={result.diff_table} analysisMode={analysisMode} />
+        {hasTrace && <CpuFreqChart traceExtra={result.trace_extra} />}
+        {hasTrace && <GpuFreqChart traceExtra={result.trace_extra} />}
+        {hasTrace && <SuspendStats traceExtra={result.trace_extra} />}
+        {hasPt5   && <Pt5Panel pt5={result.pt5} analysisMode={analysisMode} />}
+        <CpuTable cpu={result.cpu} analysisMode={analysisMode} />
+        <WakelockTable wakelocks={result.wakelocks} analysisMode={analysisMode} scenario={scenario} />
+        <PowerByUidChart powerByUid={result.power_by_uid} analysisMode={analysisMode} />
+        <ErrorsPanel errors={result.errors} analysisMode={analysisMode} />
+        <FeedbackPanel jobId={jobId} analysisMode={analysisMode} anomalies={result.anomalies} />
+      </div>
+    </div>
+  );
+}
+
+function PowerAIShell({ activeSkill, onSelect, children }) {
+  const [embedded] = useState(() => {
+    const queryEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
+    const insideFrame = window.parent !== window;
+    const aliasPath = window.location.pathname.startsWith('/problem')
+      || window.location.pathname.startsWith('/feedback');
+    const duplicateMount = window.__POWER_AI_SHELL_MOUNTED__ === true;
+    if (!duplicateMount) window.__POWER_AI_SHELL_MOUNTED__ = true;
+    return queryEmbedded || insideFrame || aliasPath || duplicateMount;
+  });
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('powerai-sidebar-collapsed') === '1'; }
+    catch (error) { return false; }
+  });
+
+  const toggleSidebar = () => setCollapsed(current => {
+    const next = !current;
+    try { window.localStorage.setItem('powerai-sidebar-collapsed', next ? '1' : '0'); }
+    catch (error) {}
+    return next;
+  });
+
+  const navItem = (id, label, icon, action) => (
+    <button
+      type="button"
+      className={`power-ai-nav-item w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium ${activeSkill === id ? 'active' : ''}`}
+      onClick={action}
+      title={collapsed ? label : undefined}
+      aria-current={activeSkill === id ? 'page' : undefined}
+    >
+      <span className="power-ai-nav-icon text-base" aria-hidden="true">{icon}</span>
+      <span className="power-ai-nav-copy">{label}</span>
+    </button>
+  );
+
+  return (
+    <div className={`power-ai-shell ${collapsed ? 'sidebar-collapsed' : ''} ${embedded ? 'embedded' : ''}`}>
+      {!embedded && <aside className="power-ai-sidebar">
+        <div className="power-ai-brand">
+          <div className="power-ai-brand-inner">
+            <span className="text-2xl">⚡</span>
+            <div className="power-ai-brand-copy">
+              <div className="font-bold text-lg">Power AI</div>
+              <div className="text-xs text-slate-500">功耗分析工作台</div>
+            </div>
+          </div>
+          <button type="button" className="power-ai-sidebar-toggle" onClick={toggleSidebar}
+            aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
+            aria-expanded={!collapsed} title={collapsed ? '展开侧边栏' : '收起侧边栏'}>
+            <span aria-hidden="true">{collapsed ? '›' : '‹'}</span>
+          </button>
+        </div>
+        <nav className="power-ai-nav-list pt-2" aria-label="分析技能">
+          <div className="px-3 py-2 text-xs font-semibold tracking-wide text-slate-500">分析技能</div>
+          {navItem('power', 'Power Analyzer', '⚡', () => onSelect('power'))}
+          {navItem('feedback', '用户反馈分析', '💬', () => onSelect('feedback'))}
+          <a className={`power-ai-nav-item ${window.location.pathname.startsWith('/historian') ? 'active' : ''}`} href="/historian/" title={collapsed ? 'Battery Historian' : undefined}>
+            <span className="power-ai-nav-icon text-base" aria-hidden="true">🔋</span>
+            <span className="power-ai-nav-copy">Battery Historian</span>
+          </a>
+        </nav>
+        <div className="hidden md:block absolute bottom-0 left-0 right-0 px-5 py-4 border-t border-slate-200 text-xs text-slate-500 power-ai-brand-copy">
+          一个 Agent 管理三个功耗分析技能
+        </div>
+      </aside>}
+      <main className="power-ai-main">{children}</main>
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
+function App() {
+  const feedbackEntry = new URLSearchParams(window.location.search).get('mode') === 'feedback'
+    || window.location.pathname.startsWith('/feedback');
+  const [entryMode, setEntryMode] = useState(feedbackEntry ? 'feedback' : 'power');
+  const [view, setView] = useState(feedbackEntry ? 'feedback-upload' : 'upload');
+  const [jobId, setJobId] = useState(null);
+  const [result, setResult] = useState(null);
+  const [errMsg, setErrMsg] = useState('');
+
+  const navigateToSkill = (skill) => {
+    setEntryMode(skill);
+    setJobId(null);
+    setResult(null);
+    setErrMsg('');
+    setView(skill === 'feedback' ? 'feedback-upload' : 'upload');
+  };
+
+  let content;
+  if (view === 'upload') {
+    content = <UploadView
+      onHistory={() => setView('history')}
+      onSubmit={(jid) => { setEntryMode('power'); setJobId(jid); setView('progress'); }}
+    />;
+  } else if (view === 'feedback-upload') {
+    content = <FeedbackAnalyzerView
+      onHistory={() => setView('history')}
+      initialError={errMsg}
+      onSubmit={(jid) => { setEntryMode('feedback'); setJobId(jid); setView('progress'); }}
+    />;
+  } else if (view === 'history') {
+    content = <HistoryView
+      onBack={() => setView(entryMode === 'feedback' ? 'feedback-upload' : 'upload')}
+      onOpen={(r, jid) => { setResult(r); setJobId(jid); setView('result'); }}
+    />;
+  } else if (view === 'progress') {
+    content = (
+      <ProgressView
+        jobId={jobId}
+        onDone={(r) => { setResult(r); setView('result'); }}
+        onError={(e) => { setErrMsg(e); setView(entryMode === 'feedback' ? 'feedback-upload' : 'upload'); }}
+      />
+    );
+  } else {
+    content = <ResultView
+      result={result}
+      jobId={jobId}
+      onHistory={() => setView('history')}
+      onReset={() => { const nextView = result?.metadata?.analysis_mode === 'feedback_analyzer' ? 'feedback-upload' : 'upload'; setResult(null); setJobId(null); setView(nextView); }}
+    />;
+  }
+
+  return <PowerAIShell activeSkill={entryMode} onSelect={navigateToSkill}>{content}</PowerAIShell>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
